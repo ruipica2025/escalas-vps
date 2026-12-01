@@ -10,11 +10,12 @@ Custo esperado: ~2-4 €/mês (o VPS mais barato de qualquer fornecedor chega).
 ## O que é cada ficheiro
 
 - `index.js` — a API (publicar / listar / descarregar escalas) + serve a app Web.
+- `web/` — a app Web dos motoristas (cópia própria, independente do repositório `goonbus`).
 - `Caddyfile` — configuração do Caddy (HTTPS automático via Let's Encrypt).
 - `escalas-api.service` — serviço systemd que mantém o `index.js` sempre a correr.
 - `.env.example` — modelo das variáveis de ambiente (copiar para `.env`).
-- `deploy.sh` — atualiza o servidor e vai buscar a app Web mais recente ao
-  repositório `goonbus` (não há cópia duplicada do código da app aqui).
+- `deploy.sh` — atualiza o servidor (`git pull` + reinicia o serviço). Tudo
+  vive só aqui, não depende do `goonbus` para nada.
 
 ## Passo a passo (primeira instalação)
 
@@ -93,8 +94,7 @@ deve mostrar a app Web (ainda sem nenhuma semana publicada).
 
 ## Atualizar depois
 
-Sempre que quiseres atualizar o servidor (nova versão deste repositório) ou só
-ir buscar a versão mais recente da app Web ao `goonbus`:
+Sempre que houver alterações neste repositório (ex.: uma correção na app Web):
 
 ```bash
 cd /opt/escalas-vps && bash deploy.sh
@@ -102,11 +102,11 @@ cd /opt/escalas-vps && bash deploy.sh
 
 ## Falta ainda (próximos passos combinados)
 
-- Adaptar a app Windows (`editor/main.js`) para publicar por HTTP para
-  `POST /api/publicar` (com o `TOKEN_ADMIN`) em vez de escrever na pasta do
-  Google Drive.
-- Adaptar a app Web (`web/app.js`) para ler de `GET /api/publicado` e
-  `GET /api/publicado/:nome` em vez da Google Drive API — já não precisa de
-  `apiKey` nem `pastaId`.
+- Adaptar a app Windows (`editor/main.js`, no repositório `goonbus`) para
+  publicar por HTTP para `POST /api/publicar` (com o `TOKEN_ADMIN`) em vez de
+  escrever na pasta do Google Drive.
+- Adaptar `web/app.js` (aqui, neste repositório) para ler de
+  `GET /api/publicado` e `GET /api/publicado/:nome` em vez da Google Drive
+  API — já não precisa de `apiKey` nem `pastaId`.
 - Opcional: uma segunda página de administração (editor por browser), para
   deixar de depender só do `.exe`.

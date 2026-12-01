@@ -1,0 +1,9 @@
+{
+  "name": "escalas-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Consulta das escalas (PWA) para motoristas com iPhone ou qualquer browser.",
+  "scripts": {
+    "copiar": "node copiar.js"
+  }
+}

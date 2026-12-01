@@ -1,0 +1,62 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #eef1f5; color: #111; }
+[hidden] { display: none !important; }
+.login { max-width: 380px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; }
+.login .lg1 { height: 46px; align-self: center; } .login .lg2 { height: 28px; align-self: center; margin-top: 4px; }
+.login h1 { text-align: center; margin: 16px 0 24px; }
+.login label { font-size: 14px; color: #444; margin-top: 10px; }
+.login input { font-size: 18px; padding: 12px; border: 1px solid #bbb; border-radius: 8px; margin-top: 4px; }
+.login button { margin-top: 22px; font-size: 18px; padding: 14px; border: none; border-radius: 8px; background: #73d700; font-weight: 700; }
+.erro-msg { color: #c00; margin-top: 12px; min-height: 20px; text-align: center; }
+.nota { color: #666; font-size: 13px; text-align: center; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #73d700; }
+header .t { flex: 1; } header #hNome { font-weight: 700; } header .s { font-size: 13px; }
+header button { font-size: 22px; background: transparent; border: none; width: 40px; height: 40px; }
+.menu { position: fixed; right: 8px; top: 58px; z-index: 9; background: #fff; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.menu button { display: block; padding: 14px 18px; border: none; background: none; font-size: 16px; }
+nav { position: sticky; top: 60px; z-index: 4; display: flex; background: #fff; border-bottom: 1px solid #ddd; }
+nav button { flex: 1; padding: 12px; border: none; background: none; font-size: 15px; border-bottom: 3px solid transparent; }
+nav button.ativo { border-color: #73d700; font-weight: 700; }
+.toast { margin: 8px 12px 0; padding: 10px; border-radius: 8px; background: #fff3cd; font-size: 14px; }
+.toast.ok { background: #d6f5d6; }
+.lista-linhas { padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lista-linhas button { padding: 18px 10px; border: none; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); font-size: 16px; font-weight: 700; text-align: left; }
+.lista-linhas button span { display: block; font-weight: 400; font-size: 12px; color: #555; margin-top: 4px; }
+.barra-folha { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ddd; }
+.barra-folha button { padding: 8px 14px; border: 1px solid #bbb; border-radius: 6px; background: #f7f7f7; font-size: 15px; }
+.folha-wrap { overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
+.folha-zoom { transform-origin: 0 0; }
+.vazio { padding: 24px; text-align: center; color: #555; }
+#hSemana select { font-size: 13px; background: transparent; border: none; padding: 0; font-weight: 600; max-width: 100%; }
+.toast.mudou { background: #ffe0e0; color: #8b0000; font-weight: 700; }
+button.link { background: none !important; border: none; color: #555; font-size: 14px; font-weight: 400 !important; margin-top: 30px !important; text-decoration: underline; }
+#vAdmin header { background: #1f3864; color: #fff; } #vAdmin header button { color: #fff; }
+.ad-barra { display: flex; gap: 8px; padding: 8px; background: #fff; border-bottom: 1px solid #ddd; }
+.ad-barra select { flex: 1; font-size: 14px; padding: 6px; }
+.ad-pub { background: #73d700; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.ad-tabs { display: flex; overflow-x: auto; background: #dfe4ea; }
+.ad-tabs button { flex: none; padding: 10px 12px; border: none; background: none; font-size: 14px; }
+.ad-tabs button.ativo { background: #fff; font-weight: 700; }
+.ad-tabs button.av { color: #c00; font-weight: 700; } .ad-tabs button.ok { color: #2e7d32; }
+.ad-avisos { padding: 10px; }
+.aviso { padding: 8px 10px; border-left: 4px solid #e00; background: #fff1f1; margin: 6px 0; font-size: 14px; }
+.aviso.matricula { border-color: #e0a000; background: #fff8e0; } .aviso.jornada { border-color: #e06000; background: #fff0e6; }
+.folha-wrap.ad table.esc select { font-size: 12px; }
+
+/* Ajudas de Custo */
+.ajudas { padding: 10px; }
+.aj-cab { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; font-size: 16px; }
+.aj-cab button { padding: 6px 14px; border: 1px solid #bbb; border-radius: 6px; background: #fff; font-size: 16px; }
+.aj-tab { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+.aj-tab th, .aj-tab td { border: 1px solid #ddd; padding: 4px; text-align: center; }
+.aj-tab th { background: #f1f3f5; font-size: 12px; }
+.aj-tab input { width: 100%; border: none; text-align: center; font-size: 13px; background: transparent; }
+.aj-tab input[data-c="nota"] { text-align: left; }
+.aj-tab tfoot td { font-weight: 700; background: #f7f9fa; }
+.aj-tab tr.aj-total td { background: #73d700; color: #113; font-size: 15px; }
+.aj-erro { color: #c00; margin-left: 4px; cursor: help; }
+.btn-primario { display: block; width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 8px; background: #73d700; font-weight: 700; font-size: 15px; }
+
+/* Crédito (PWA) */
+.credito { position: fixed; right: 8px; bottom: 6px; font-size: 11px; color: #9aa5b1; opacity: .75;
+  background: rgba(255,255,255,.7); padding: 2px 6px; border-radius: 6px; pointer-events: none; z-index: 50; }

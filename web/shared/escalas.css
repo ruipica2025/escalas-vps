@@ -1,0 +1,52 @@
+/* Folhas de escala — aspeto das folhas FlixBus/Goonbus */
+.folha { font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #000; background: #fff; padding: 8px 4px 16px; }
+.folha .cab { display: flex; align-items: center; gap: 24px; margin: 0 0 8px 40px; }
+.folha .logos { display: flex; flex-direction: column; gap: 2px; }
+.folha .logos img:first-child { height: 34px; }
+.folha .logos img:last-child { height: 22px; }
+.folha .t1 { font-size: 20px; font-weight: 700; }
+.folha .t2 { font-size: 17px; font-weight: 700; }
+table.esc { border-collapse: collapse; table-layout: fixed; width: max-content; }
+table.esc td { border: 1px solid #000; font-size: 11px; height: 17px; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.esc col.cdia { width: 46px; } table.esc col.cpar { width: 150px; } table.esc col.clig { width: 52px; }
+table.esc col.chora { width: 96px; } table.esc col.csep { width: 6px; }
+table.esc.multi col.cpar { width: 120px; } table.esc.multi col.clig { width: 72px; } table.esc.multi col.chora { width: 100px; }
+table.esc.multi td { font-size: 10px; } table.esc.multi td.bus, table.esc.multi td.nome { font-size: 11px; }
+table.esc td.dia { width: 46px; text-align: center; vertical-align: middle; font-weight: 700; font-size: 11px; }
+table.esc td.dia span { display: inline-block; transform: rotate(-90deg); white-space: nowrap; }
+table.esc td.sep { background: #bfbfbf; border: none; padding: 0; }
+table.esc td.pad { border: none; }
+table.esc tr.sepdia td { background: #bfbfbf; height: 6px; padding: 0; border: none; }
+table.esc td.rot { font-size: 8px; text-align: center; border-bottom: none; }
+table.esc td.rot.b { font-weight: 700; }
+table.esc td.nome { text-align: center; font-weight: 700; font-size: 12px; }
+table.esc td.bus { text-align: center; font-weight: 700; font-size: 12px; background: #9bc2e6; }
+table.esc td.bus.vaziobus { background: #9bc2e6; }
+table.esc td.lig { text-align: center; font-size: 9px; font-weight: 700; }
+table.esc td.rend { background: #ffff00; }
+table.esc td.hora { text-align: center; }
+table.esc td.amarelo { background: #ffff00; } table.esc td.verde { background: #00b050; }
+table.esc td.erro, table.esc td.erro select { background: #ff0000 !important; color: #fff !important; }
+table.esc select, table.esc input { width: 100%; border: none; background: transparent; font: inherit; font-weight: inherit; color: inherit; text-align: center; text-align-last: center; padding: 0; appearance: none; -webkit-appearance: none; cursor: pointer; }
+table.esc input { cursor: text; }
+table.esc select:focus, table.esc input:focus { outline: 2px solid #2e75b6; }
+
+/* O meu serviço (Android) */
+.meu { font-family: "Segoe UI", Roboto, Arial, sans-serif; padding: 12px; }
+.meu h2 { margin: 0; font-size: 20px; }
+.meu .sub { color: #555; margin-bottom: 12px; }
+.dia-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); margin-bottom: 10px; padding: 10px; }
+.dia-t { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+.folga { color: #2e7d32; font-weight: 700; }
+.item { border-top: 1px solid #eee; padding-top: 6px; margin-top: 6px; }
+.it-t { margin-bottom: 4px; }
+.pl { display: inline-block; padding: 1px 8px; border-radius: 4px; font-weight: 700; font-size: 13px; margin-left: 6px; background: #9bc2e6; }
+table.pars { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.pars td { padding: 2px 0; border-bottom: 1px dotted #ddd; }
+table.pars td.l { color: #666; font-size: 11px; text-align: center; width: 60px; }
+table.pars td.h { text-align: right; font-weight: 700; width: 56px; }
+
+@media print {
+  .folha { page-break-after: always; padding: 0; }
+  table.esc select, table.esc input { appearance: none; }
+}

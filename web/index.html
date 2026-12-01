@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f3864">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Escalas">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Escalas</title>
+<link rel="stylesheet" href="shared/escalas.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<section id="vLogin" hidden>
+  <div class="login">
+    <img src="shared/img/flixbus.png" alt="" class="lg1"><img src="shared/img/goonbus.png" alt="" class="lg2">
+    <h1>Escalas</h1>
+    <label>Nome</label>
+    <input id="iNome" autocomplete="username" placeholder="Ex.: Sayonara Soares" autocapitalize="characters">
+    <label>Palavra-passe</label>
+    <input id="iPass" type="password" autocomplete="current-password">
+    <button id="bEntrar">Entrar</button>
+    <div id="lErro" class="erro-msg"></div>
+    <p class="nota">A palavra-passe é dada pela pessoa das escalas.</p>
+  </div>
+</section>
+
+<section id="vApp" hidden>
+  <header>
+    <div class="t"><div id="hNome"></div><div id="hSemana" class="s"></div></div>
+    <button id="bAtualizar" title="Atualizar">⟳</button>
+    <button id="bMenu" title="Menu">⋮</button>
+  </header>
+  <div id="menu" class="menu" hidden><button id="bSair">Sair desta conta</button></div>
+  <nav><button data-v="meu" class="ativo">O meu serviço</button><button data-v="linhas">Linhas</button><button data-v="ajudas">Ajudas de Custo</button></nav>
+  <div id="aviso" class="toast" hidden></div>
+  <main id="vista"></main>
+</section>
+
+
+<script src="config.js"></script>
+<script src="shared/crypto.js"></script>
+<script src="shared/render.js"></script>
+<script src="shared/ajudasCusto.js"></script>
+<script src="shared/xlsx-mini.js"></script>
+<script src="app.js"></script>
+<div id="creditoWeb" class="credito">Ruipica Productions</div>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
