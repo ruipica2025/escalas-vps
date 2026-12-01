@@ -150,7 +150,7 @@ $("#conteudo").addEventListener("click", async (e) => {
     s.motoristas.push(nome); s.motoristas.sort((a, b2) => a.localeCompare(b2, "pt")); marcarSujo(true); mostrar();
   } else if (b.dataset.acao === "pw") {
     const def = est.chaves[n] ? "" : passeDefeito(n);
-    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="password" id="p1" value="${esc(def)}"><label>Repetir</label><input type="password" id="p2" value="${esc(def)}">
+    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="text" autocomplete="off" spellcheck="false" id="p1" value="${esc(def)}"><label>Repetir</label><input type="text" autocomplete="off" spellcheck="false" id="p2" value="${esc(def)}">
       <div class="nota">Mínimo 8 caracteres, com letras e números. Comunique-a ao motorista em mão.${def ? ` Já vem preenchida com a por defeito (<b>${esc(def)}</b>) — pode mudar-se.` : ""}</div>`, async (c) => {
       const p1 = c.querySelector("#p1").value, p2 = c.querySelector("#p2").value;
       if (p1 !== p2) throw new Error("As palavras-passe não coincidem.");

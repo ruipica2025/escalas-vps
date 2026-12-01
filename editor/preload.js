@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("api", {
   publicar: (p) => ipcRenderer.invoke("publicar", p),
   exportarPdfs: (args) => ipcRenderer.invoke("exportar:pdfs", args),
   listarPublicadas: () => ipcRenderer.invoke("publicadas:listar"),
+  definirSenhaWeb: (senha) => ipcRenderer.invoke("senha-web:definir", senha),
   fechar: () => ipcRenderer.invoke("fechar"),
   aoPedirFecho: (fn) => ipcRenderer.on("pedir-fecho", fn),
 });

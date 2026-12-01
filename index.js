@@ -5,6 +5,7 @@
 "use strict";
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const express = require("express");
 
 const PORTA = process.env.PORTA || 8787;
@@ -16,6 +17,11 @@ const PASTA_PUBLICADO = path.join(DADOS, "Publicado");
 // escreverem o mesmo sítio. Fica em DADOS (fora do git, tal como "Publicado").
 const PASTA_SEMANAS = path.join(DADOS, "Semanas");
 const FICHEIRO_CHAVES = path.join(DADOS, "chaves.json");
+// Código de acesso da página de admin na web (telemóvel/tablet) — propositadamente
+// DIFERENTE do TOKEN_ADMIN do .exe: o TOKEN_ADMIN nunca é escrito num browser.
+// É definido nas Definições do .exe e sincronizado para aqui (só com TOKEN_ADMIN).
+const FICHEIRO_SENHA_WEB = path.join(DADOS, "admin-web.json");
+const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 // A pasta "web" (a app PWA dos motoristas) está neste repositório.
 // Pode apontar-se para outro sítio com WEB_DIR.
 const PASTA_WEB = process.env.WEB_DIR || path.join(__dirname, "web");
@@ -25,11 +31,24 @@ const NOME_OK = /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/;
 fs.mkdirSync(PASTA_PUBLICADO, { recursive: true });
 fs.mkdirSync(PASTA_SEMANAS, { recursive: true });
 
+// Para o .exe: só o TOKEN_ADMIN (nunca a senha da página web).
 function exigirAdmin(req, res) {
   const auth = req.get("authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!TOKEN_ADMIN || token !== TOKEN_ADMIN) { res.status(401).json({ erro: "Token inválido." }); return false; }
   return true;
+}
+// Para a página de admin na web: o TOKEN_ADMIN também funciona (é sempre válido),
+// mas o pensado para lá é a senha própria, definida nas Definições do .exe.
+function exigirAdminOuSenhaWeb(req, res) {
+  const auth = req.get("authorization") || "";
+  const valor = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (TOKEN_ADMIN && valor === TOKEN_ADMIN) return true;
+  let senhaWeb = null;
+  try { senhaWeb = JSON.parse(fs.readFileSync(FICHEIRO_SENHA_WEB, "utf8")).hash; } catch {}
+  if (senhaWeb && valor && hash(valor) === senhaWeb) return true;
+  res.status(401).json({ erro: senhaWeb ? "Código inválido." : "Ainda não foi definido nenhum código de admin da web (faz isso nas Definições do .exe)." });
+  return false;
 }
 
 if (!TOKEN_ADMIN) {
@@ -78,7 +97,7 @@ app.get("/api/publicado/:nome", (req, res) => {
 // Publicar uma nova escala — só quem tem o token de administrador (app Windows ou
 // a página de admin na web, pelo telemóvel).
 app.post("/api/publicar", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   const { nome, conteudo } = req.body || {};
   if (!nome || !NOME_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
   if (!conteudo || conteudo.formato !== "escalas-semana-v1") return res.status(400).json({ erro: "Conteúdo inválido." });
@@ -99,7 +118,7 @@ app.get("/api/estado", (_req, res) => res.json({ ok: true, publicadas: fs.readdi
 const NOME_SEMANA_OK = /^semana-\d{4}-\d{2}-\d{2}\.json$/;
 
 app.get("/api/admin/semanas", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   const ficheiros = fs.readdirSync(PASTA_SEMANAS).filter((f) => NOME_SEMANA_OK.test(f));
   res.json(ficheiros.map((nome) => {
     let editadoEm = null;
@@ -108,7 +127,7 @@ app.get("/api/admin/semanas", (req, res) => {
   }));
 });
 app.get("/api/admin/semanas/:nome", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   const nome = req.params.nome;
   if (!NOME_SEMANA_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
   const f = path.join(PASTA_SEMANAS, nome);
@@ -116,7 +135,7 @@ app.get("/api/admin/semanas/:nome", (req, res) => {
   res.sendFile(f);
 });
 app.put("/api/admin/semanas/:nome", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   const nome = req.params.nome;
   if (!NOME_SEMANA_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
   const semana = req.body;
@@ -128,16 +147,27 @@ app.put("/api/admin/semanas/:nome", (req, res) => {
 });
 
 app.get("/api/admin/chaves", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   try { res.json(JSON.parse(fs.readFileSync(FICHEIRO_CHAVES, "utf8"))); } catch { res.json({}); }
 });
 app.put("/api/admin/chaves", (req, res) => {
-  if (!exigirAdmin(req, res)) return;
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
   const ch = req.body;
   if (!ch || typeof ch !== "object") return res.status(400).json({ erro: "Conteúdo inválido." });
   const tmp = FICHEIRO_CHAVES + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(ch), "utf8");
   fs.renameSync(tmp, FICHEIRO_CHAVES);
+  res.json({ ok: true });
+});
+
+// Só o .exe (TOKEN_ADMIN) pode definir/mudar o código de admin da página web.
+app.put("/api/admin/senha-web", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const senha = (req.body || {}).senha;
+  if (!senha || String(senha).length < 8) return res.status(400).json({ erro: "O código tem de ter pelo menos 8 caracteres." });
+  const tmp = FICHEIRO_SENHA_WEB + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify({ hash: hash(senha) }), "utf8");
+  fs.renameSync(tmp, FICHEIRO_SENHA_WEB);
   res.json({ ok: true });
 });
 

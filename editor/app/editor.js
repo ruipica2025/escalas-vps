@@ -195,7 +195,7 @@ $("#conteudo").addEventListener("click", async (e) => {
     s.motoristas.push(nome); s.motoristas.sort((a, b) => a.localeCompare(b, "pt")); marcarSujo(); mostrar();
   } else if (b.dataset.acao === "pw") {
     const def = est.chaves[n] ? "" : passeDefeito(n);
-    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="password" id="p1" value="${esc(def)}"><label>Repetir</label><input type="password" id="p2" value="${esc(def)}">
+    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="text" autocomplete="off" spellcheck="false" id="p1" value="${esc(def)}"><label>Repetir</label><input type="text" autocomplete="off" spellcheck="false" id="p2" value="${esc(def)}">
       <div class="nota">Mínimo 8 caracteres, com letras e números. Comunique-a ao motorista em mão.${def ? ` Já vem preenchida com a por defeito (<b>${esc(def)}</b>) — pode mudar-se.` : ""}</div>`, async (c) => {
       const p1 = c.querySelector("#p1").value, p2 = c.querySelector("#p2").value;
       if (p1 !== p2) throw new Error("As palavras-passe não coincidem.");
@@ -245,6 +245,16 @@ $("#conteudo").addEventListener("click", async (e) => {
     const servidorToken = $("#iServidorToken").value.trim();
     est.cfg = await api.cfgSet({ servidorUrl, servidorToken });
     info("Dados do servidor guardados.");
+  } else if (b.dataset.acao === "guardarSenhaWeb") {
+    const senha = $("#iSenhaWeb").value.trim();
+    if (senha.length < 8) return info("O código de admin da página web tem de ter pelo menos 8 caracteres.");
+    try {
+      await api.definirSenhaWeb(senha);
+      $("#iSenhaWeb").value = "";
+      info('Código de admin da página web atualizado ✔<p class="nota">A partir de agora use este código (não o código de acesso do servidor) para entrar na página de admin pelo telemóvel/tablet.</p>');
+    } catch (e) {
+      info(`<h3>Falhou</h3><p class="nota">${esc(e.message || String(e))}</p>`);
+    }
   }
 });
 
@@ -286,6 +296,10 @@ function painelDefinicoes() {
   <div class="campo"><label>Código de acesso (token)</label><input id="iServidorToken" type="password" placeholder="código secreto" value="${esc(c.servidorToken || "")}" style="width:320px"></div>
   <button data-acao="guardarServidor">Guardar</button>
   <p class="nota">É o servidor que publica as escalas para os motoristas (sem Google Drive). Cada publicação é um ficheiro cifrado novo — a app dos motoristas mostra sempre a versão mais recente de cada semana.</p>
+  <h3>Admin pela web (telemóvel/tablet)</h3>
+  <div class="campo"><label>Código de admin da página web</label><input id="iSenhaWeb" type="text" autocomplete="off" spellcheck="false" placeholder="mínimo 8 caracteres" style="width:320px"></div>
+  <button data-acao="guardarSenhaWeb">Guardar código de admin da web</button>
+  <p class="nota">É o código usado só para entrar na página de admin pelo telemóvel/tablet (admin.html) — nunca o código de acesso (token) acima, esse fica só para este programa. Defina aqui, carregue em "Guardar código de admin da web" e passe a usar este código na página web.</p>
   <h3>Limites dos avisos</h3>
   ${lim("toleranciaMatriculaMin", "Tolerância para matrículas (min)")}${lim("jornadaMaxH", "Jornada máxima por dia (h)")}${lim("conducaoMaxH", "Condução máxima por dia (h)")}${lim("repousoMinH", "Repouso mínimo entre dias (h)")}
   </div>`;

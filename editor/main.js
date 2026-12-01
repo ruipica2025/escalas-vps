@@ -144,6 +144,26 @@ ipcMain.handle("publicar", async (_e, { escala, cofre }) => {
   gravarJSON(path.join(c.pastaTrabalho, "Copias de seguranca", "publicado", nome), conteudo);
   return `${base}/api/publicado/${nome}`;
 });
+
+// ---------- código de admin da página web (separado do token do .exe) ----------
+// Só este programa (com o seu TOKEN_ADMIN) pode definir/mudar este código no servidor;
+// a página de admin na web nunca usa nem vê o TOKEN_ADMIN, só este código próprio.
+ipcMain.handle("senha-web:definir", async (_e, senha) => {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) throw new Error("Configure primeiro o endereço e o código de acesso (token) do servidor.");
+  const base = c.servidorUrl.replace(/\/+$/, "");
+  const resp = await fetch(`${base}/api/admin/senha-web`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${c.servidorToken}` },
+    body: JSON.stringify({ senha }),
+  });
+  if (!resp.ok) {
+    let msg = `Falha ao guardar (HTTP ${resp.status})`;
+    try { const j = await resp.json(); if (j && j.erro) msg = j.erro; } catch {}
+    throw new Error(msg);
+  }
+  return true;
+});
 // ---------- exportar PDFs (um por linha, para cópia de segurança/consulta fora da app) ----------
 ipcMain.handle("exportar:pdfs", async (_e, { pasta, paginas }) => {
   const pastaTmp = fs.mkdtempSync(path.join(os.tmpdir(), "escalas-export-"));
