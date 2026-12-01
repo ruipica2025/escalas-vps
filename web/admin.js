@@ -25,13 +25,8 @@ function modal(html, aoOk) {
 const info = (html) => modal(`<div>${html}</div>`);
 
 function passeDefeito(nome) {
-  const partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
-  const limpa = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  let p = limpa(partes[0] || "") + "2026";
-  // Mínimo 8 caracteres (ex.: "Rui" + 2026 só tem 7) — junta o apelido se for preciso.
-  let i = 1;
-  while (p.length < 8 && i < partes.length) { p = limpa(partes[0] || "") + limpa(partes[i]) + "2026"; i++; }
-  return p;
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() + "2026";
 }
 // ---------------- API ----------------
 async function chamar(caminho, opcoes) {
@@ -105,7 +100,7 @@ function marcarSujo(v) {
 function painelMotoristas() {
   const s = est.semana;
   return `<div class="painel"><h2>Motoristas e acesso à app Android</h2>
-    <p class="nota">Cada motorista entra na app Android com o seu nome e a sua palavra-passe (mínimo 8 caracteres, letras e números).</p>
+    <p class="nota">Cada motorista entra na app Android com o seu nome e a sua palavra-passe (mínimo 7 caracteres, letras e números).</p>
     <div class="linha-add"><input id="novoMot" placeholder="Nome do novo motorista">
     <button data-acao="add">Acrescentar</button>
     <button data-acao="pwdefeito">PW por defeito a quem falta</button></div>
@@ -156,10 +151,10 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "pw") {
     const def = est.chaves[n] ? "" : passeDefeito(n);
     const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="text" autocomplete="off" spellcheck="false" id="p1" value="${esc(def)}"><label>Repetir</label><input type="text" autocomplete="off" spellcheck="false" id="p2" value="${esc(def)}">
-      <div class="nota">Mínimo 8 caracteres, com letras e números. Comunique-a ao motorista em mão.${def ? ` Já vem preenchida com a por defeito (<b>${esc(def)}</b>) — pode mudar-se.` : ""}</div>`, async (c) => {
+      <div class="nota">Mínimo 7 caracteres, com letras e números. Comunique-a ao motorista em mão.${def ? ` Já vem preenchida com a por defeito (<b>${esc(def)}</b>) — pode mudar-se.` : ""}</div>`, async (c) => {
       const p1 = c.querySelector("#p1").value, p2 = c.querySelector("#p2").value;
       if (p1 !== p2) throw new Error("As palavras-passe não coincidem.");
-      if (p1.length < 8 || !/\d/.test(p1) || !/[a-zA-Z]/.test(p1)) throw new Error("Mínimo 8 caracteres, com letras e números.");
+      if (p1.length < 7 || !/\d/.test(p1) || !/[a-zA-Z]/.test(p1)) throw new Error("Mínimo 7 caracteres, com letras e números.");
       return await CR.novaChaveMotorista(p1);
     });
     if (!r) return;
@@ -169,14 +164,20 @@ $("#conteudo").addEventListener("click", async (e) => {
     const falta = s.motoristas.filter((m) => !est.chaves[m]);
     if (!falta.length) return info("Todos os motoristas já têm palavra-passe definida.");
     if (!confirm(`Definir a palavra-passe por defeito (primeiro nome + 2026) a ${falta.length} motorista(s) sem palavra-passe?`)) return;
-    const lista = [];
+    const lista = [], falhas = [];
     for (const m of falta) {
       const p = passeDefeito(m);
-      est.chaves[m] = Object.assign(await CR.novaChaveMotorista(p), { ativo: true, definidaEm: new Date().toISOString() });
-      lista.push(`${esc(m)}: <b>${esc(p)}</b>`);
+      try {
+        est.chaves[m] = Object.assign(await CR.novaChaveMotorista(p), { ativo: true, definidaEm: new Date().toISOString() });
+        lista.push(`${esc(m)}: <b>${esc(p)}</b>`);
+      } catch (e) {
+        falhas.push(`${esc(m)}: ${esc(e.message || String(e))}`);
+      }
     }
     marcarSujo(true); mostrar();
-    info(`<h3>Palavras-passe por defeito definidas ✔</h3><p>${lista.join("<br>")}</p><p class="nota">Ainda falta Guardar (e Publicar) para valer na app. Comunique-as aos motoristas em mão.</p>`);
+    info(`<h3>Palavras-passe por defeito definidas ✔</h3><p>${lista.join("<br>") || "(nenhuma)"}</p>
+      ${falhas.length ? `<p class="nota">Falharam: ${falhas.join("<br>")}</p>` : ""}
+      <p class="nota">Ainda falta Guardar (e Publicar) para valer na app. Comunique-as aos motoristas em mão.</p>`);
   } else if (b.dataset.acao === "tog") {
     est.chaves[n].ativo = est.chaves[n].ativo === false; marcarSujo(true); mostrar();
   } else if (b.dataset.acao === "rem") {

@@ -46,7 +46,7 @@
     return b64(bits);
   }
   async function novaChaveMotorista(password) {
-    if (!password || password.length < 8) throw new Error("A palavra-passe tem de ter pelo menos 8 caracteres.");
+    if (!password || password.length < 7) throw new Error("A palavra-passe tem de ter pelo menos 7 caracteres.");
     const salt = b64(rnd(16));
     return { salt, iter: ITER, chave: await derivarChaveMotorista(password, salt, ITER) };
   }
