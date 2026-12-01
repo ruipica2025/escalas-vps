@@ -1,7 +1,7 @@
 /* App Web/PWA "Escalas" — só consulta (motoristas, incl. iPhone). Lê todas as semanas publicadas. */
 "use strict";
 const $ = (s) => document.querySelector(s);
-const CR = window.EscalasCrypto, R = window.EscalasRender, CFG = window.ESCALAS_CONFIG;
+const CR = window.EscalasCrypto, R = window.EscalasRender;
 const K_SESSAO = "esc.sessao2";
 const st = { sessao: null, ficheiros: [], semanaSel: null, semana: null, vista: "meu", linha: null, zoom: 0.8 };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -21,28 +21,27 @@ const dbTodos = () => dbTx("readonly", (s) => s.getAll());
 const dbGravar = (v) => dbTx("readwrite", (s) => s.put(v));
 const dbLimpar = () => dbTx("readwrite", (s) => s.clear());
 
-// ---------------- Google Drive (pasta Publicado) ----------------
+// ---------------- servidor próprio (API, no mesmo endereço da app) ----------------
 async function getJSON(u) {
   const r = await fetch(u, { cache: "no-store" });
-  if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? "Sem acesso à pasta do Google Drive (link ou chave da API)." : "Erro " + r.status + " no Google Drive.");
+  if (!r.ok) throw new Error(r.status === 404 ? "Não encontrado no servidor." : "Erro " + r.status + " no servidor.");
   return r.json();
 }
-async function listarDrive() {
-  const q = encodeURIComponent(`'${CFG.pastaId}' in parents and trashed=false`);
-  const j = await getJSON(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&pageSize=1000&key=${CFG.apiKey}`);
-  return j.files.filter((f) => NOME_OK.test(f.name)).map((f) => { const m = f.name.match(NOME_OK); return { id: f.id, nome: f.name, inicio: m[1], versao: m[2] }; });
+async function listarServidor() {
+  const j = await getJSON("api/publicado");
+  return j.filter((f) => NOME_OK.test(f.nome)).map((f) => { const m = f.nome.match(NOME_OK); return { nome: f.nome, inicio: m[1], versao: m[2] }; });
 }
-const descarregar = (id) => getJSON(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${CFG.apiKey}`);
+const descarregar = (nome) => getJSON(`api/publicado/${encodeURIComponent(nome)}`);
 
 /** Cada publicação é um ficheiro novo: traz só os que ainda não estão no telemóvel.
  *  Devolve as semanas (data de início) que receberam uma versão nova. */
 async function sincronizar() {
-  const remoto = await listarDrive();
+  const remoto = await listarServidor();
   const local = new Set((await dbTodos()).map((f) => f.nome));
   const novas = new Set();
   for (const f of remoto) {
     if (local.has(f.nome)) continue;
-    const c = await descarregar(f.id);
+    const c = await descarregar(f.nome);
     if (c.formato !== "escalas-semana-v1" || c.escala.publicacao !== c.cofre.publicacao) continue;
     await dbGravar({ nome: f.nome, inicio: f.inicio, versao: f.versao, conteudo: c });
     novas.add(f.inicio);

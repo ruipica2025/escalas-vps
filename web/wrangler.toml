@@ -1,9 +1,0 @@
-# Configuração do Cloudflare Worker (ficheiros estáticos) que serve a app Web/PWA.
-# O nome tem de ser exatamente o do projeto já criado no painel do Cloudflare.
-# (deploy forçado em 2026-11-30 após atualizar ESCALAS_PASTA_ID para a pasta Publicado nova)
-name = "escalas-web"
-compatibility_date = "2026-11-01"
-
-[assets]
-directory = "."
-not_found_handling = "single-page-application"

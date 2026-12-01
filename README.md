@@ -115,19 +115,20 @@ HTTP em vez de usar o Google Drive:
 - Continua a guardar sempre uma cópia de segurança local, dentro da pasta de
   trabalho, em `Copias de seguranca/`.
 
-Para gerar o `.exe`:
+Para gerar o `.exe` à mão:
 ```
 cd editor
 npm install
 npm run dist
 ```
 
+Ou automaticamente: um push para `main` que mude algo em `editor/`, `shared/`
+ou `data/` dispara o workflow `.github/workflows/build.yml`, que compila o
+instalador e o publica sempre na mesma Release do GitHub, **editor-windows**
+(`https://github.com/ruipica2025/escalas-vps/releases/tag/editor-windows`) —
+basta descarregar de lá a versão mais recente.
+
 ## Falta ainda (próximos passos combinados)
 
-- Adaptar `web/app.js` (aqui, neste repositório) para ler de
-  `GET /api/publicado` e `GET /api/publicado/:nome` em vez da Google Drive
-  API — já não precisa de `apiKey` nem `pastaId`.
-- Criar o workflow do GitHub Actions deste repositório para construir e
-  publicar o `.exe` automaticamente (como já acontece no `goonbus`).
 - Opcional: uma segunda página de administração (editor por browser), para
   deixar de depender só do `.exe`.

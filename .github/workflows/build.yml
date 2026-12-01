@@ -1,0 +1,44 @@
+name: Compilar app Windows (editor)
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "editor/**"
+      - "shared/**"
+      - "data/**"
+      - ".github/workflows/build.yml"
+
+jobs:
+  windows:
+    name: App Windows (.exe)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: escalas-windows
+          path: editor/dist/*.exe
+          if-no-files-found: error
+      - name: Publicar o .exe numa Release fixa ("editor-windows")
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXE=$(ls dist/*.exe | head -1)
+          gh release delete editor-windows --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create editor-windows "$EXE" \
+            -R "$GITHUB_REPOSITORY" \
+            --title "Escalas FlixBus — app Windows (editor)" \
+            --notes "Instalador mais recente do editor Windows, gerado automaticamente a partir do commit ${{ github.sha }}. Basta descarregar e instalar por cima da versão anterior. Esta app publica para o servidor próprio (ver Definições: endereço do servidor + token), já não usa o Google Drive."

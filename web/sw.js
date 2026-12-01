@@ -1,9 +1,9 @@
 // Service worker simples: guarda o "casco" da app para abrir mais depressa e funcionar
 // offline (as escalas em si já ficam no IndexedDB, geridas pelo app.js). Nunca interceta
-// pedidos à Google (googleapis.com) — esses são sempre em direto.
-const CACHE = "escalas-casco-v2";
+// pedidos a /api/ — esses são sempre em direto, geridos pelo próprio app.js.
+const CACHE = "escalas-casco-v3";
 const FICHEIROS = [
-  "./", "./index.html", "./app.css", "./app.js", "./config.js", "./manifest.json",
+  "./", "./index.html", "./app.css", "./app.js", "./manifest.json",
   "./shared/escalas.css", "./shared/crypto.js", "./shared/render.js", "./shared/ajudasCusto.js",
   "./shared/xlsx-mini.js",
   "./shared/img/flixbus.png", "./shared/img/goonbus.png",
@@ -21,7 +21,7 @@ self.addEventListener("activate", (ev) => {
 const EXTENSOES_CASCO = /\.(html|js|css|json)$/;
 self.addEventListener("fetch", (ev) => {
   const u = new URL(ev.request.url);
-  if (u.origin.includes("googleapis.com")) return; // escalas: sempre em direto
+  if (u.pathname.startsWith("/api/")) return; // escalas e publicar: sempre em direto
   if (ev.request.method !== "GET" || u.origin !== location.origin) return;
   const ehCasco = ev.request.mode === "navigate" || EXTENSOES_CASCO.test(u.pathname) || u.pathname === "/" || u.pathname.endsWith("/");
   if (ehCasco) {
