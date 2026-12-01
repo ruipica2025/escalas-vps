@@ -363,7 +363,10 @@ function motoristasAtivos(s) {
 $("#bPublicar").onclick = async () => {
   const s = est.semana, n = est.avisos.avisos.length;
   if (!est.cfg.servidorUrl || !est.cfg.servidorToken) return info("Configure primeiro o servidor nas Definições.");
-  if (est.sujo) { s.editadoEm = new Date().toISOString(); const r = await api.gravarSemana(s); est.nome = r.nome; marcarSujo(false); }
+  // Grava sempre antes de publicar (mesmo sem alterações por guardar), para garantir
+  // que a semana fica sempre também no servidor — não só localmente.
+  s.editadoEm = new Date().toISOString();
+  const r = await api.gravarSemana(s); est.nome = r.nome; marcarSujo(false);
   if (n && !confirm(`Esta semana tem ${n} aviso(s). Publicar mesmo assim?`)) return;
   const ativos = motoristasAtivos(s);
  
