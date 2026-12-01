@@ -9,7 +9,7 @@ body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background
 .login button { margin-top: 22px; font-size: 18px; padding: 14px; border: none; border-radius: 8px; background: #73d700; font-weight: 700; }
 .erro-msg { color: #c00; margin-top: 12px; min-height: 20px; text-align: center; }
 .nota { color: #666; font-size: 13px; text-align: center; }
-.link-admin { display: block; text-align: center; margin-top: 18px; font-size: 12px; color: #aab0b8; text-decoration: none; }
+.btn-admin { display: block; text-align: center; margin-top: 22px; font-size: 17px; font-weight: 700; padding: 13px; border-radius: 8px; background: #2e75b6; color: #fff; text-decoration: none; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #73d700; }
 header .t { flex: 1; } header #hNome { font-weight: 700; } header .s { font-size: 13px; }
 header button { font-size: 22px; background: transparent; border: none; width: 40px; height: 40px; }
