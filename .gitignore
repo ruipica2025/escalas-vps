@@ -4,3 +4,5 @@ dados/
 editor/app/shared/
 editor/app/dados/
 web/shared/
+# escalas reais nunca vão para o git (só o README.md fica em data/)
+data/semana-*.json
