@@ -31,6 +31,7 @@ table.lista td button { font-size: 12px; padding: 4px 8px; margin: 2px 2px 2px 0
 .login button { width: 100%; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 14px; }
 .modal[hidden] { display: none; }
-.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; width: 100%; max-width: 420px; }
-.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; display: flex; flex-direction: column; }
+#mCorpo { overflow-y: auto; }
+.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex: none; }
 .modal input { width: 100%; padding: 7px; font-size: 15px; margin: 4px 0 8px; }

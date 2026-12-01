@@ -37,8 +37,9 @@ main { flex: 1; overflow: auto; background: #fff; }
 .nota { color: #555; font-size: 13px; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
 .modal[hidden] { display: none; }
-.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; min-width: 380px; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
-.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; min-width: 380px; max-width: 90vw; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+#mCorpo { overflow-y: auto; }
+.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex: none; }
 .modal input { width: 100%; padding: 6px; font-size: 15px; margin: 4px 0 8px; }
 .cor { width: 46px; height: 26px; padding: 0; border: 1px solid #999; }
 @media print {
