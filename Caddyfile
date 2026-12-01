@@ -2,6 +2,6 @@
 # para o servidor Node (porta 8787). Substitui o domínio abaixo pelo teu
 # (ex.: escalas-goonbus.duckdns.org — ver README.md).
 
-escalas-goonbus.duckdns.org {
+goonbus.duckdns.org {
 	reverse_proxy 127.0.0.1:8787
 }
