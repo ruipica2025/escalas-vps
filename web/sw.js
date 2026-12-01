@@ -1,7 +1,11 @@
 // Service worker simples: guarda o "casco" da app para abrir mais depressa e funcionar
 // offline (as escalas em si já ficam no IndexedDB, geridas pelo app.js). Nunca interceta
 // pedidos a /api/ — esses são sempre em direto, geridos pelo próprio app.js.
-const CACHE = "escalas-casco-v3";
+// O "__BUILD__" é substituído pelo deploy.sh pelo hash do commit, para cada deploy
+// usar um nome de cache novo. Assim o browser nunca fica com uma mistura de
+// ficheiros antigos e novos entre deploys — o activate() abaixo apaga as caches
+// com nomes diferentes deste, obrigando a recarregar tudo de novo.
+const CACHE = "escalas-casco-__BUILD__";
 const FICHEIROS = [
   "./", "./index.html", "./app.css", "./app.js", "./manifest.json",
   "./shared/escalas.css", "./shared/crypto.js", "./shared/render.js", "./shared/ajudasCusto.js",

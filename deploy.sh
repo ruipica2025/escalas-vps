@@ -6,10 +6,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "==> A atualizar este repositório (escalas-vps)…"
+# Desfaz o carimbo do deploy anterior no sw.js antes do pull, para o
+# "git pull --ff-only" nunca falhar por causa disso.
+git checkout -- web/sw.js
 git pull --ff-only
 
 echo "==> A instalar dependências…"
 npm install --omit=dev
+
+echo "==> A marcar esta versão no service worker (para o browser não ficar com ficheiros antigos e novos misturados)…"
+sed -i "s/__BUILD__/$(git rev-parse --short HEAD)/" web/sw.js
 
 echo "==> A reiniciar o serviço…"
 sudo systemctl restart escalas-api
