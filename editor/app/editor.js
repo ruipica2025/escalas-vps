@@ -322,6 +322,12 @@ $("#bGuardar").onclick = async () => {
  
   est.nome = r.nome; marcarSujo(false); await carregarLista(r.nome);
 };
+$("#bAtualizar").onclick = async () => {
+  if (est.sujo && !confirm("Há alterações por guardar nesta semana. Perdê-las e ir buscar a versão do servidor?")) return;
+  est.chaves = await api.chavesGet();
+  await abrirSemana(est.nome);
+  info("Atualizado a partir do servidor ✔");
+};
 $("#bNova").onclick = async () => {
   const d = new Date(est.semana.inicio + "T12:00:00"); d.setDate(d.getDate() + 7);
   const sug = d.toISOString().slice(0, 10);
