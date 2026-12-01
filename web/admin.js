@@ -103,7 +103,8 @@ function painelMotoristas() {
     <p class="nota">Cada motorista entra na app Android com o seu nome e a sua palavra-passe (mínimo 7 caracteres, letras e números).</p>
     <div class="linha-add"><input id="novoMot" placeholder="Nome do novo motorista">
     <button data-acao="add">Acrescentar</button>
-    <button data-acao="pwdefeito">PW por defeito a quem falta</button></div>
+    <button data-acao="pwdefeito">PW por defeito a quem falta</button>
+    <button data-acao="pwdefeitoTodos" title="Primeiro nome + 2026 para TODOS, mesmo quem já tem uma definida — apaga as que já existiam. Botão provisório." style="background:#fde8e8">⚠ Repor por defeito a TODOS (provisório)</button></div>
     <table class="lista"><tr><th>Nome</th><th>Palavra-passe</th><th>Acesso</th><th></th></tr>
     ${s.motoristas.map((n) => {
       const c = est.chaves[n];
@@ -176,6 +177,23 @@ $("#conteudo").addEventListener("click", async (e) => {
     }
     marcarSujo(true); mostrar();
     info(`<h3>Palavras-passe por defeito definidas ✔</h3><p>${lista.join("<br>") || "(nenhuma)"}</p>
+      ${falhas.length ? `<p class="nota">Falharam: ${falhas.join("<br>")}</p>` : ""}
+      <p class="nota">Ainda falta Guardar (e Publicar) para valer na app. Comunique-as aos motoristas em mão.</p>`);
+  } else if (b.dataset.acao === "pwdefeitoTodos") {
+    if (!s.motoristas.length) return info("Não há motoristas.");
+    if (!confirm(`ATENÇÃO: isto substitui a palavra-passe de TODOS os ${s.motoristas.length} motoristas pela por defeito (primeiro nome + 2026), incluindo quem já tinha uma própria definida. Continuar?`)) return;
+    const lista = [], falhas = [];
+    for (const m of s.motoristas) {
+      const p = passeDefeito(m);
+      try {
+        est.chaves[m] = Object.assign(await CR.novaChaveMotorista(p), { ativo: true, definidaEm: new Date().toISOString() });
+        lista.push(`${esc(m)}: <b>${esc(p)}</b>`);
+      } catch (e) {
+        falhas.push(`${esc(m)}: ${esc(e.message || String(e))}`);
+      }
+    }
+    marcarSujo(true); mostrar();
+    info(`<h3>Palavras-passe repostas por defeito para TODOS ✔</h3><p>${lista.join("<br>") || "(nenhuma)"}</p>
       ${falhas.length ? `<p class="nota">Falharam: ${falhas.join("<br>")}</p>` : ""}
       <p class="nota">Ainda falta Guardar (e Publicar) para valer na app. Comunique-as aos motoristas em mão.</p>`);
   } else if (b.dataset.acao === "tog") {
