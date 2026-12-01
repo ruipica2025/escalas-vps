@@ -1,8 +1,8 @@
 {
-  "name": "escalas-editor",
-  "productName": "Escalas FlixBus",
+  "name": "escalas-vps-editor",
+  "productName": "Escalas FlixBus (VPS)",
   "version": "1.0.0",
-  "description": "Edição e publicação das escalas semanais (só a pessoa das escalas).",
+  "description": "Edição e publicação das escalas semanais por servidor próprio (só a pessoa das escalas).",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -15,10 +15,10 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "pt.goonbus.escalas.editor",
-    "productName": "Escalas FlixBus",
+    "appId": "pt.goonbus.escalas.vps.editor",
+    "productName": "Escalas FlixBus (VPS)",
     "files": ["main.js", "preload.js", "app/**/*"],
     "win": { "target": "nsis", "icon": "build-icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Escalas FlixBus" }
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Escalas FlixBus (VPS)" }
   }
 }

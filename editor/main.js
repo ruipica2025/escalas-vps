@@ -35,7 +35,7 @@ function primeiraVez() {
 
 function criarJanela() {
   const w = new BrowserWindow({
-    width: 1500, height: 950, title: "Escalas FlixBus",
+    width: 1500, height: 950, title: "Escalas FlixBus (VPS)",
     icon: path.join(__dirname, "app", "icone.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
