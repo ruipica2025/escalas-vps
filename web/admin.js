@@ -25,8 +25,13 @@ function modal(html, aoOk) {
 const info = (html) => modal(`<div>${html}</div>`);
 
 function passeDefeito(nome) {
-  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
-  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() + "2026";
+  const partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
+  const limpa = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  let p = limpa(partes[0] || "") + "2026";
+  // Mínimo 8 caracteres (ex.: "Rui" + 2026 só tem 7) — junta o apelido se for preciso.
+  let i = 1;
+  while (p.length < 8 && i < partes.length) { p = limpa(partes[0] || "") + limpa(partes[i]) + "2026"; i++; }
+  return p;
 }
 // ---------------- API ----------------
 async function chamar(caminho, opcoes) {
