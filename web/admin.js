@@ -3,10 +3,10 @@
  * Definições do editor Windows e os mesmos dados (sincronizados pelo .exe no servidor). */
 "use strict";
 const $ = (s) => document.querySelector(s);
-const CR = window.EscalasCrypto, R = window.EscalasRender;
+const CR = window.EscalasCrypto, R = window.EscalasRender, ED = window.EscalasEdicao;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const K_TOKEN = "esc.admin.token";
-const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false };
+const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false, tab: null };
 
 // ---------------- modal simples (igual ao do editor Windows) ----------------
 function modal(html, aoOk) {
@@ -28,8 +28,6 @@ function passeDefeito(nome) {
   const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
   return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() + "2026";
 }
-const dataHora = (iso) => { if (!iso) return null; try { return new Date(iso).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return iso; } };
-
 // ---------------- API ----------------
 async function chamar(caminho, opcoes) {
   const r = await fetch(caminho, Object.assign({ headers: { "Content-Type": "application/json", Authorization: `Bearer ${est.token}` } }, opcoes));
@@ -81,20 +79,27 @@ async function abrirSemana(nome) {
   $("#conteudo").innerHTML = `<div class="painel"><p class="nota">A carregar…</p></div>`;
   const [semana, chaves] = await Promise.all([chamar(`/api/admin/semanas/${nome}`), chamar("/api/admin/chaves")]);
   est.semana = semana; est.nome = nome; est.chaves = chaves || {};
+  if (!est.tab || !semana.linhas.some((l) => "L:" + l.codigo === est.tab)) est.tab = "L:" + semana.linhas[0].codigo;
   marcarSujo(false);
-  mostrar();
+  desenharTabs(); mostrar();
 }
+function desenharTabs() {
+  const s = est.semana;
+  const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
+  t.push(["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  $("#tabs").innerHTML = t.map(([k, txt]) => `<button data-tab="${k}" class="${k === est.tab ? "ativo" : ""}">${txt}</button>`).join("");
+}
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; est.tab = b.dataset.tab; desenharTabs(); mostrar(); });
 function marcarSujo(v) {
   est.sujo = v;
   $("#estado").textContent = v ? "Alterações por guardar" : "";
   $("#estado").className = v ? "sujo" : "";
 }
 
-// ---------------- ecrã: motoristas + matrículas ----------------
-function mostrar() {
+// ---------------- ecrã: linhas (menus) + motoristas + matrículas ----------------
+function painelMotoristas() {
   const s = est.semana;
-  $("#conteudo").innerHTML = `
-    <div class="painel"><h2>Motoristas e acesso à app Android</h2>
+  return `<div class="painel"><h2>Motoristas e acesso à app Android</h2>
     <p class="nota">Cada motorista entra na app Android com o seu nome e a sua palavra-passe (mínimo 8 caracteres, letras e números).</p>
     <div class="linha-add"><input id="novoMot" placeholder="Nome do novo motorista">
     <button data-acao="add">Acrescentar</button>
@@ -108,14 +113,32 @@ function mostrar() {
       ${c ? `<button data-acao="tog" data-n="${esc(n)}">${c.ativo !== false ? "Desativar" : "Ativar"}</button>` : ""}
       <button data-acao="rem" data-n="${esc(n)}">Remover</button></td></tr>`;
     }).join("")}
-    </table></div>
-
-    <div class="painel"><h2>Matrículas</h2>
+    </table></div>`;
+}
+function painelMatriculas() {
+  const s = est.semana;
+  return `<div class="painel"><h2>Matrículas</h2>
     <div class="linha-add"><input id="novaMat" placeholder="Ex.: 12-AB-34"><button data-acao="addmat">Acrescentar</button></div>
     <table class="lista"><tr><th>Matrícula</th><th></th></tr>
     ${s.matriculas.map((m) => `<tr><td>${esc(m)}</td><td><button data-acao="remmat" data-n="${esc(m)}">Remover</button></td></tr>`).join("")}
     </table></div>`;
 }
+function mostrar() {
+  const m = $("#conteudo"), sc = m.scrollTop, sl = m.scrollLeft;
+  if (est.tab.startsWith("L:")) {
+    // só os menus (motorista/matrícula/rendição) são editáveis — as horas ficam só para ler.
+    m.innerHTML = `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true }, est.tab.slice(2), "shared/img/")}</div>`;
+  } else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
+  else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
+  m.scrollTop = sc; m.scrollLeft = sl;
+}
+$("#conteudo").addEventListener("change", (e) => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (!k) return;
+  const erro = ED.aplicar(est.semana, k, e.target.value);
+  if (erro) { info(erro); mostrar(); return; }
+  marcarSujo(true); mostrar();
+});
 
 $("#conteudo").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-acao]"); if (!b) return;
@@ -165,6 +188,26 @@ $("#conteudo").addEventListener("click", async (e) => {
     s.matriculas = s.matriculas.filter((x) => x !== n); marcarSujo(true); mostrar();
   }
 });
+
+// ---------------- nova semana ----------------
+$("#bNova").onclick = async () => {
+  if (!est.semana) return;
+  const d = new Date(est.semana.inicio + "T12:00:00"); d.setDate(d.getDate() + 7);
+  const sug = d.toISOString().slice(0, 10);
+  const v = await modal(`<h3>Nova semana</h3><label>Primeiro dia da semana</label><input type="date" id="dNova" value="${sug}">
+    <div class="nota">A semana nova começa como cópia desta (motoristas, matrículas e horários). Depois mude só o que for diferente, nos menus.</div>`, (c) => c.querySelector("#dNova").value || false);
+  if (!v) return;
+  const nome = `semana-${v}.json`;
+  if (est.semanas.some((s) => s.nome === nome) && !confirm("Já existe uma escala para essa semana no servidor. Substituir?")) return;
+  const s = JSON.parse(JSON.stringify(est.semana));
+  s.inicio = v; s.editadoEm = new Date().toISOString();
+  try {
+    await chamar(`/api/admin/semanas/${nome}`, { method: "PUT", body: JSON.stringify(s) });
+    est.tab = null; // a semana nova pode ter linhas diferentes da que estava aberta
+    await carregarSemanas(); // reabre já a mais recente (esta), ordenada por inicio
+    $("#semanas").value = nome;
+  } catch (e) { info(`<h3>Falhou a criar a semana</h3><p class="nota">${esc(e.message)}</p>`); }
+};
 
 // ---------------- guardar / publicar ----------------
 async function guardar() {

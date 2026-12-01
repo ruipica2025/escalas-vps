@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Admin · Escalas</title>
 <link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="shared/escalas.css">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -21,11 +22,13 @@
   <header>
     <h1>Admin · Escalas</h1>
     <label>Semana <select id="semanas"></select></label>
+    <button id="bNova" title="Cria a semana seguinte a partir desta">Nova semana</button>
     <button id="bGuardar" class="pri">Guardar</button>
     <button id="bPublicar" class="pub">Publicar para os motoristas</button>
     <span id="estado"></span>
     <button id="bSair">Sair</button>
   </header>
+  <nav id="tabs"></nav>
   <main id="conteudo"></main>
 </section>
 
@@ -33,6 +36,7 @@
 
 <script src="shared/crypto.js"></script>
 <script src="shared/render.js"></script>
+<script src="shared/edicao.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

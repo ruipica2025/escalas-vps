@@ -24,9 +24,12 @@
   }
 
   // ---- células -------------------------------------------------------------
+  // ctx.editar: edição completa (Windows, inclui horas). ctx.editarMenus: só os menus
+  // (motorista/matrícula/rendição) são editáveis, as horas ficam só para ler — usado no
+  // modo admin da web (telemóvel), que não mexe nos horários.
   function celNome(ctx, key, nome) {
     const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
-    if (ctx.editar) return `<td colspan="2" class="nome${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
+    if (ctx.editar || ctx.editarMenus) return `<td colspan="2" class="nome${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
     return `<td colspan="2" class="nome${err}">${esc(nome)}</td>`;
   }
   function celBus(ctx, linha, key, pl) {
@@ -34,7 +37,7 @@
     const err = ctx.erros && ctx.erros.has(key);
     const st = err ? "" : cor ? ` style="background:#${cor[0]};color:#${cor[1]}"` : "";
     const cls = "bus" + (err ? " erro" : "") + (pl ? "" : " vaziobus");
-    if (ctx.editar) return `<td class="${cls}"${st}><select data-k="${key}">${opcoes(ctx.semana.matriculas, pl)}</select></td>`;
+    if (ctx.editar || ctx.editarMenus) return `<td class="${cls}"${st}><select data-k="${key}">${opcoes(ctx.semana.matriculas, pl)}</select></td>`;
     return `<td class="${cls}"${st}>${esc(pl)}</td>`;
   }
 
@@ -74,7 +77,7 @@
           const nome = (ds.rendicoes || [])[rd.ri];
           const key = `${base}|r${rd.ri}`;
           const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
-          if (ctx.editar && rd.inicio) lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
+          if ((ctx.editar || ctx.editarMenus) && rd.inicio) lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
         const hk = `${base}|h${k}`;
@@ -87,7 +90,7 @@
     return R;
   }
 
-  /** Folha completa de uma linha (7 dias). ctx: {semana, editar, erros:Set} */
+  /** Folha completa de uma linha (7 dias). ctx: {semana, editar, editarMenus, erros:Set} */
   function folhaLinha(ctx, codigo, imgBase) {
     const s = ctx.semana, linha = s.linhas.find((l) => l.codigo === codigo);
     const ncol = linha.colunas.length;
