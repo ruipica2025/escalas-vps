@@ -154,12 +154,19 @@ function painelDescansos() {
 }
 
 // ---------------- motoristas e palavras-passe ----------------
+// Palavra-passe por defeito: primeiro nome (sem acentos, minúsculas) + "2026".
+// Serve só para arrancar depressa; cada motorista pode ser mudado um a um depois.
+function passeDefeito(nome) {
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+  return primeiro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() + "2026";
+}
 function painelMotoristas() {
   const s = est.semana;
   let h = `<div class="painel"><h2>Motoristas e acesso à app Android</h2>
   <p class="nota">Cada motorista entra na app Android com o seu nome e a sua palavra-passe (mínimo 8 caracteres, letras e números).
   A palavra-passe não fica guardada em lado nenhum: a app guarda só uma chave derivada dela. Depois de mudar acessos, publique de novo.</p>
   <p><input id="novoMot" placeholder="Nome do novo motorista" style="width:300px;padding:5px"> <button data-acao="add">Acrescentar</button>
+  <button data-acao="pwdefeito" title="Primeiro nome + 2026 (ex.: Carlos Rafael → carlos2026), só para quem ainda não tem palavra-passe">Definir palavra-passe por defeito a quem falta</button>
   <button data-acao="republicar" style="float:right" title="Volta a publicar todas as semanas já publicadas com os acessos atuais">Aplicar acessos a todas as semanas publicadas</button></p>
   <table class="lista"><tr><th>Nome</th><th>Palavra-passe</th><th>Acesso à app</th><th></th></tr>`;
   s.motoristas.forEach((n) => {
@@ -181,8 +188,9 @@ $("#conteudo").addEventListener("click", async (e) => {
     if (s.motoristas.some((x) => CR.normalizarNome(x) === CR.normalizarNome(nome))) return info("Esse motorista já existe.");
     s.motoristas.push(nome); s.motoristas.sort((a, b) => a.localeCompare(b, "pt")); marcarSujo(); mostrar();
   } else if (b.dataset.acao === "pw") {
-    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="password" id="p1"><label>Repetir</label><input type="password" id="p2">
-      <div class="nota">Mínimo 8 caracteres, com letras e números. Comunique-a ao motorista em mão.</div>`, async (c) => {
+    const def = est.chaves[n] ? "" : passeDefeito(n);
+    const r = await modal(`<h3>Palavra-passe de ${esc(n)}</h3><label>Nova palavra-passe</label><input type="password" id="p1" value="${esc(def)}"><label>Repetir</label><input type="password" id="p2" value="${esc(def)}">
+      <div class="nota">Mínimo 8 caracteres, com letras e números. Comunique-a ao motorista em mão.${def ? ` Já vem preenchida com a por defeito (<b>${esc(def)}</b>) — pode mudar-se.` : ""}</div>`, async (c) => {
       const p1 = c.querySelector("#p1").value, p2 = c.querySelector("#p2").value;
       if (p1 !== p2) throw new Error("As palavras-passe não coincidem.");
       if (p1.length < 8 || !/\d/.test(p1) || !/[a-zA-Z]/.test(p1)) throw new Error("Mínimo 8 caracteres, com letras e números.");
@@ -192,6 +200,18 @@ $("#conteudo").addEventListener("click", async (e) => {
     est.chaves[n] = Object.assign(r, { ativo: true, definidaEm: new Date().toISOString() });
     await api.chavesSet(est.chaves); mostrar();
     info(`Palavra-passe de <b>${esc(n)}</b> guardada. Publique de novo para que passe a valer na app.`);
+  } else if (b.dataset.acao === "pwdefeito") {
+    const falta = s.motoristas.filter((m) => !est.chaves[m]);
+    if (!falta.length) return info("Todos os motoristas já têm palavra-passe definida.");
+    if (!confirm(`Definir a palavra-passe por defeito (primeiro nome + 2026) a ${falta.length} motorista(s) sem palavra-passe?`)) return;
+    const lista = [];
+    for (const m of falta) {
+      const p = passeDefeito(m);
+      est.chaves[m] = Object.assign(await CR.novaChaveMotorista(p), { ativo: true, definidaEm: new Date().toISOString() });
+      lista.push(`${esc(m)}: <b>${esc(p)}</b>`);
+    }
+    await api.chavesSet(est.chaves); mostrar();
+    info(`<h3>Palavras-passe por defeito definidas ✔</h3><p>${lista.join("<br>")}</p><p class="nota">Publique de novo para que passem a valer na app. Comunique-as aos motoristas em mão.</p>`);
   } else if (b.dataset.acao === "tog") {
     est.chaves[n].ativo = est.chaves[n].ativo === false; await api.chavesSet(est.chaves); mostrar();
   } else if (b.dataset.acao === "rem") {
@@ -288,7 +308,6 @@ $("#bNova").onclick = async () => {
   est.semana = s; const r = await api.gravarSemana(s); est.nome = r.nome; marcarSujo(false);
   await carregarLista(r.nome); recalcular(); mostrar();
 };
-$("#bImprimir").onclick = () => { if (!est.tab.startsWith("L:")) return info("Abra primeiro a linha que quer imprimir."); window.print(); };
 let cssFolhaCache = null;
 async function cssFolha() {
   if (!cssFolhaCache) cssFolhaCache = await (await fetch("shared/escalas.css")).text();
@@ -331,27 +350,38 @@ $("#bPublicar").onclick = async () => {
   const semAcesso = s.motoristas.filter((m) => !est.chaves[m]);
   if (!ativos.length) return info("Nenhum motorista tem palavra-passe. Defina-as no separador Motoristas.");
   $("#estado").textContent = "A cifrar e publicar…";
-  const ficheiro = await api.publicar(await CR.publicar(s, ativos));
-  marcarSujo(false); await carregarLista(est.nome);
-  info(`<h3>Publicado ✔</h3><p>${R.tituloSemana(s.inicio)} publicada para <b>${ativos.length}</b> motorista(s).</p>
-    <p>Ficheiro: <span class="caminho">${esc(ficheiro)}</span><br>Cada publicação é um ficheiro novo: as versões anteriores ficam no servidor e os motoristas veem sempre a mais recente.</p>
-    ${semAcesso.length ? `<p class="nota">Sem palavra-passe (não conseguem ver): ${semAcesso.map(esc).join(", ")}</p>` : ""}`);
+  try {
+    const ficheiro = await api.publicar(await CR.publicar(s, ativos));
+    marcarSujo(false); await carregarLista(est.nome);
+    info(`<h3>Publicado ✔</h3><p>${R.tituloSemana(s.inicio)} publicada para <b>${ativos.length}</b> motorista(s).</p>
+      <p>Ficheiro: <span class="caminho">${esc(ficheiro)}</span><br>Cada publicação é um ficheiro novo: as versões anteriores ficam no servidor e os motoristas veem sempre a mais recente.</p>
+      ${semAcesso.length ? `<p class="nota">Sem palavra-passe (não conseguem ver): ${semAcesso.map(esc).join(", ")}</p>` : ""}`);
+  } catch (e) {
+    info(`<h3>Falhou a publicação</h3><p class="nota">${esc(e.message || String(e))}</p>`);
+  } finally {
+    $("#estado").textContent = "";
+  }
 };
 async function republicarTodas() {
   const pubs = await api.listarPublicadas();
   if (!pubs.length) return info("Ainda não há semanas publicadas.");
   if (!confirm(`Voltar a publicar ${pubs.length} semana(s) com os acessos atuais? Motoristas desativados ou removidos deixam de as conseguir abrir.`)) return;
-  let feitas = 0, falta = [];
+  let feitas = 0, falta = [], erros = [];
   for (const d of pubs) {
-    const s = await api.lerSemana(`semana-${d}.json`);
-    if (!s) { falta.push(d); continue; }
-    const ativos = motoristasAtivos(s);
-    if (!ativos.length) { falta.push(d); continue; }
-    $("#estado").textContent = `A republicar ${R.tituloSemana(d)}…`;
-    await api.publicar(await CR.publicar(s, ativos)); feitas++;
+    try {
+      const s = await api.lerSemana(`semana-${d}.json`);
+      if (!s) { falta.push(d); continue; }
+      const ativos = motoristasAtivos(s);
+      if (!ativos.length) { falta.push(d); continue; }
+      $("#estado").textContent = `A republicar ${R.tituloSemana(d)}…`;
+      await api.publicar(await CR.publicar(s, ativos)); feitas++;
+    } catch (e) { erros.push(`${d}: ${e.message || e}`); }
   }
+  $("#estado").textContent = "";
   marcarSujo(est.sujo);
-  info(`<h3>Acessos aplicados ✔</h3><p>${feitas} semana(s) publicadas de novo.</p>${falta.length ? `<p class="nota">Não republicadas (sem escala guardada ou sem motoristas com acesso): ${falta.join(", ")}</p>` : ""}`);
+  info(`<h3>Acessos aplicados ✔</h3><p>${feitas} semana(s) publicadas de novo.</p>
+    ${falta.length ? `<p class="nota">Não republicadas (sem escala guardada ou sem motoristas com acesso): ${falta.join(", ")}</p>` : ""}
+    ${erros.length ? `<p class="nota">Falharam: ${erros.map(esc).join("<br>")}</p>` : ""}`);
 }
 api.aoPedirFecho(async () => {
   if (!est.sujo || confirm("Há alterações por guardar. Sair sem guardar?")) api.fechar();
