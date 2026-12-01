@@ -148,6 +148,8 @@ ipcMain.handle("exportar:pdfs", async (_e, { pasta, paginas }) => {
   return resultados;
 });
 
+// Devolve, por semana (inicio = "AAAA-MM-DD"), a data/hora da publicação mais recente
+// — para a app mostrar "Publicada em ..." em vez de só um ✔ sem data.
 ipcMain.handle("publicadas:listar", async () => {
   const c = cfg();
   if (!c.servidorUrl) return [];
@@ -156,8 +158,17 @@ ipcMain.handle("publicadas:listar", async () => {
     const resp = await fetch(`${base}/api/publicado`);
     if (!resp.ok) return [];
     const lista = await resp.json();
-    const nomes = Array.isArray(lista) ? lista : Array.isArray(lista.ficheiros) ? lista.ficheiros.map((x) => x.nome || x) : [];
-    return [...new Set(nomes.filter((f) => /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/.test(f)).map((f) => f.slice(7, 17)))];
+    const ficheiros = Array.isArray(lista) ? lista : Array.isArray(lista.ficheiros) ? lista.ficheiros : [];
+    const porInicio = new Map();
+    for (const it of ficheiros) {
+      const nome = typeof it === "string" ? it : it && it.nome;
+      if (!nome || !/^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/.test(nome)) continue;
+      const inicio = nome.slice(7, 17);
+      const modificado = (it && typeof it === "object" && it.modificado) || null;
+      const atual = porInicio.get(inicio);
+      if (!atual || (modificado && modificado > atual)) porInicio.set(inicio, modificado);
+    }
+    return [...porInicio.entries()].map(([inicio, modificado]) => ({ inicio, modificado }));
   } catch {
     return [];
   }

@@ -2,8 +2,9 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
 const R = window.EscalasRender, AV = window.EscalasAvisos, CR = window.EscalasCrypto;
-const est = { semana: null, nome: null, tab: null, sujo: false, avisos: { avisos: [], celulasComErro: new Set() }, chaves: {}, cfg: {}, adm: null };
+const est = { semana: null, nome: null, tab: null, sujo: false, avisos: { avisos: [], celulasComErro: new Set() }, chaves: {}, cfg: {}, adm: null, publicadas: new Map() };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dataHora = (iso) => { try { return new Date(iso).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return iso; } };
 
 // ---------------- modal simples ----------------
 function modal(html, aoOk) {
@@ -22,17 +23,22 @@ function modal(html, aoOk) {
 const info = (html) => modal(`<div>${html}</div>`);
 
 // ---------------- estado ----------------
+// Fora de "alterações por guardar", mostra se a semana aberta já foi publicada e quando
+// (em vez de só dizer que o ficheiro ficou guardado no computador).
 function marcarSujo(v = true) {
   est.sujo = v;
-  $("#estado").textContent = v ? "Alterações por guardar" : (est.nome ? "Guardado: " + est.nome : "");
-  $("#estado").className = v ? "sujo" : "";
+  if (v) { $("#estado").textContent = "Alterações por guardar"; $("#estado").className = "sujo"; return; }
+  const inicio = est.semana && est.semana.inicio;
+  const quando = inicio ? est.publicadas.get(inicio) : null;
+  $("#estado").textContent = !inicio ? "" : quando ? "Publicada em " + dataHora(quando) : "Ainda não publicada";
+  $("#estado").className = "";
 }
 function recalcular() { est.avisos = AV.calcular(est.semana); desenharTabs(); }
 
 async function carregarLista(selecionar) {
   const lst = await api.listarSemanas();
-  const pub = new Set(await api.listarPublicadas());
-  $("#semanas").innerHTML = lst.map((n) => `<option value="${n}">${R.tituloSemana(n.slice(7, 17))}${pub.has(n.slice(7, 17)) ? "  ✓ publicada" : ""}</option>`).join("");
+  est.publicadas = new Map((await api.listarPublicadas()).map((p) => [p.inicio, p.modificado]));
+  $("#semanas").innerHTML = lst.map((n) => `<option value="${n}">${R.tituloSemana(n.slice(7, 17))}${est.publicadas.has(n.slice(7, 17)) ? "  ✓ publicada" : ""}</option>`).join("");
   if (selecionar) $("#semanas").value = selecionar;
   return lst;
 }
@@ -352,7 +358,7 @@ $("#bPublicar").onclick = async () => {
   $("#estado").textContent = "A cifrar e publicar…";
   try {
     const ficheiro = await api.publicar(await CR.publicar(s, ativos));
-    marcarSujo(false); await carregarLista(est.nome);
+    await carregarLista(est.nome); marcarSujo(false);
     info(`<h3>Publicado ✔</h3><p>${R.tituloSemana(s.inicio)} publicada para <b>${ativos.length}</b> motorista(s).</p>
       <p>Ficheiro: <span class="caminho">${esc(ficheiro)}</span><br>Cada publicação é um ficheiro novo: as versões anteriores ficam no servidor e os motoristas veem sempre a mais recente.</p>
       ${semAcesso.length ? `<p class="nota">Sem palavra-passe (não conseguem ver): ${semAcesso.map(esc).join(", ")}</p>` : ""}`);
@@ -363,7 +369,7 @@ $("#bPublicar").onclick = async () => {
   }
 };
 async function republicarTodas() {
-  const pubs = await api.listarPublicadas();
+  const pubs = (await api.listarPublicadas()).map((p) => p.inicio);
   if (!pubs.length) return info("Ainda não há semanas publicadas.");
   if (!confirm(`Voltar a publicar ${pubs.length} semana(s) com os acessos atuais? Motoristas desativados ou removidos deixam de as conseguir abrir.`)) return;
   let feitas = 0, falta = [], erros = [];
@@ -377,8 +383,7 @@ async function republicarTodas() {
       await api.publicar(await CR.publicar(s, ativos)); feitas++;
     } catch (e) { erros.push(`${d}: ${e.message || e}`); }
   }
-  $("#estado").textContent = "";
-  marcarSujo(est.sujo);
+  await carregarLista(est.nome); marcarSujo(est.sujo);
   info(`<h3>Acessos aplicados ✔</h3><p>${feitas} semana(s) publicadas de novo.</p>
     ${falta.length ? `<p class="nota">Não republicadas (sem escala guardada ou sem motoristas com acesso): ${falta.join(", ")}</p>` : ""}
     ${erros.length ? `<p class="nota">Falharam: ${erros.map(esc).join("<br>")}</p>` : ""}`);
