@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef1f5; color: #222; }
+header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-bottom: 1px solid #ccd; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 auto 0 0; }
+select, input, button { padding: 7px 10px; font-size: 15px; border: 1px solid #aab; border-radius: 6px; }
+button { background: #f7f8fa; cursor: pointer; }
+button.pri { background: #2e75b6; color: #fff; border-color: #2e75b6; }
+button.pub { background: #73d700; color: #000; border-color: #5fb000; font-weight: 600; }
+main { padding: 14px; max-width: 760px; margin: 0 auto; }
+h2 { font-size: 17px; margin: 18px 0 8px; }
+.painel { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+table.lista { border-collapse: collapse; width: 100%; }
+table.lista td, table.lista th { border-bottom: 1px solid #e3e6ea; padding: 7px 6px; text-align: left; font-size: 14px; vertical-align: middle; }
+table.lista th { background: #f3f5f8; }
+table.lista td button { font-size: 12px; padding: 4px 8px; margin: 2px 2px 2px 0; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.tag.sim { background: #d6f5d6; color: #1b5e20; } .tag.nao { background: #ffd7d7; color: #8b0000; } .tag.cinza { background: #eee; color: #555; }
+.nota { color: #555; font-size: 13px; }
+.erro-msg { color: #c00; font-weight: 600; margin: 8px 0; }
+.linha-add { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.linha-add input { flex: 1; min-width: 160px; }
+#estado { font-size: 13px; color: #555; padding: 0 14px; }
+#estado.sujo { color: #c00; font-weight: 600; }
+.login { max-width: 360px; margin: 18vh auto; background: #fff; border-radius: 10px; padding: 24px; text-align: center; }
+.login input { width: 100%; margin: 8px 0 14px; }
+.login button { width: 100%; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.modal[hidden] { display: none; }
+.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; width: 100%; max-width: 420px; }
+.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.modal input { width: 100%; padding: 7px; font-size: 15px; margin: 4px 0 8px; }

@@ -11,6 +11,11 @@ const PORTA = process.env.PORTA || 8787;
 const TOKEN_ADMIN = process.env.TOKEN_ADMIN || "";
 const DADOS = process.env.DADOS_DIR || path.join(__dirname, "dados");
 const PASTA_PUBLICADO = path.join(DADOS, "Publicado");
+// Cópia "em bruto" das semanas (horários, motoristas, matrículas — não cifrado) e das
+// chaves dos motoristas, para o .exe e a página de admin (web, pelo telemóvel) lerem e
+// escreverem o mesmo sítio. Fica em DADOS (fora do git, tal como "Publicado").
+const PASTA_SEMANAS = path.join(DADOS, "Semanas");
+const FICHEIRO_CHAVES = path.join(DADOS, "chaves.json");
 // A pasta "web" (a app PWA dos motoristas) está neste repositório.
 // Pode apontar-se para outro sítio com WEB_DIR.
 const PASTA_WEB = process.env.WEB_DIR || path.join(__dirname, "web");
@@ -18,6 +23,14 @@ const PASTA_WEB = process.env.WEB_DIR || path.join(__dirname, "web");
 const NOME_OK = /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/;
 
 fs.mkdirSync(PASTA_PUBLICADO, { recursive: true });
+fs.mkdirSync(PASTA_SEMANAS, { recursive: true });
+
+function exigirAdmin(req, res) {
+  const auth = req.get("authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!TOKEN_ADMIN || token !== TOKEN_ADMIN) { res.status(401).json({ erro: "Token inválido." }); return false; }
+  return true;
+}
 
 if (!TOKEN_ADMIN) {
   console.error("Falta a variável de ambiente TOKEN_ADMIN (token que só a app Windows conhece). A publicar fica desligado até a definires.");
@@ -62,12 +75,10 @@ app.get("/api/publicado/:nome", (req, res) => {
   res.sendFile(f);
 });
 
-// Publicar uma nova escala — só a app Windows chama isto, com o token de administrador.
+// Publicar uma nova escala — só quem tem o token de administrador (app Windows ou
+// a página de admin na web, pelo telemóvel).
 app.post("/api/publicar", (req, res) => {
-  const auth = req.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!TOKEN_ADMIN || token !== TOKEN_ADMIN) return res.status(401).json({ erro: "Token inválido." });
-
+  if (!exigirAdmin(req, res)) return;
   const { nome, conteudo } = req.body || {};
   if (!nome || !NOME_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
   if (!conteudo || conteudo.formato !== "escalas-semana-v1") return res.status(400).json({ erro: "Conteúdo inválido." });
@@ -80,6 +91,55 @@ app.post("/api/publicar", (req, res) => {
 });
 
 app.get("/api/estado", (_req, res) => res.json({ ok: true, publicadas: fs.readdirSync(PASTA_PUBLICADO).filter((f) => NOME_OK.test(f)).length }));
+
+// ---------------- admin: semanas em bruto e chaves dos motoristas ----------------
+// Só com o token de administrador. Dá ao .exe (sincronização) e à página de admin na
+// web (pelo telemóvel) acesso aos mesmos dados: horários, motoristas, matrículas e as
+// chaves derivadas das palavras-passe (nunca a palavra-passe em si).
+const NOME_SEMANA_OK = /^semana-\d{4}-\d{2}-\d{2}\.json$/;
+
+app.get("/api/admin/semanas", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const ficheiros = fs.readdirSync(PASTA_SEMANAS).filter((f) => NOME_SEMANA_OK.test(f));
+  res.json(ficheiros.map((nome) => {
+    let editadoEm = null;
+    try { editadoEm = JSON.parse(fs.readFileSync(path.join(PASTA_SEMANAS, nome), "utf8")).editadoEm || null; } catch {}
+    return { nome, inicio: nome.slice(7, 17), editadoEm };
+  }));
+});
+app.get("/api/admin/semanas/:nome", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const nome = req.params.nome;
+  if (!NOME_SEMANA_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
+  const f = path.join(PASTA_SEMANAS, nome);
+  if (!fs.existsSync(f)) return res.status(404).json({ erro: "Não encontrado." });
+  res.sendFile(f);
+});
+app.put("/api/admin/semanas/:nome", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const nome = req.params.nome;
+  if (!NOME_SEMANA_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
+  const semana = req.body;
+  if (!semana || typeof semana !== "object" || `semana-${semana.inicio}.json` !== nome) return res.status(400).json({ erro: "Conteúdo inválido." });
+  const f = path.join(PASTA_SEMANAS, nome), tmp = f + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(semana), "utf8");
+  fs.renameSync(tmp, f);
+  res.json({ ok: true, nome });
+});
+
+app.get("/api/admin/chaves", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  try { res.json(JSON.parse(fs.readFileSync(FICHEIRO_CHAVES, "utf8"))); } catch { res.json({}); }
+});
+app.put("/api/admin/chaves", (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const ch = req.body;
+  if (!ch || typeof ch !== "object") return res.status(400).json({ erro: "Conteúdo inválido." });
+  const tmp = FICHEIRO_CHAVES + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(ch), "utf8");
+  fs.renameSync(tmp, FICHEIRO_CHAVES);
+  res.json({ ok: true });
+});
 
 app.listen(PORTA, () => {
   console.log(`Servidor Escalas a correr na porta ${PORTA}. Pasta Publicado: ${PASTA_PUBLICADO}`);

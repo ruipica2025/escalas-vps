@@ -62,14 +62,35 @@ ipcMain.handle("pasta:escolher", async (_e, titulo) => {
 });
 ipcMain.handle("pasta:abrir", (_e, p) => shell.openPath(p));
 
+// ---------- sincronização com o servidor (para a página de admin na web/telemóvel
+// mexer nos mesmos dados): melhor esforço — se falhar (offline, servidor em baixo),
+// a app continua a funcionar só com o ficheiro local, tal como antes.
+async function servidorFetch(caminho, opcoes) {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) return null;
+  try {
+    const base = c.servidorUrl.replace(/\/+$/, "");
+    const r = await fetch(`${base}${caminho}`, Object.assign({ headers: { "Content-Type": "application/json", Authorization: `Bearer ${c.servidorToken}` } }, opcoes));
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
 // ---------- semanas ----------
 ipcMain.handle("semanas:listar", () => {
   const c = cfg();
   if (!fs.existsSync(c.pastaTrabalho)) return [];
   return fs.readdirSync(c.pastaTrabalho).filter((f) => /^semana-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
 });
-ipcMain.handle("semana:ler", (_e, nome) => lerJSON(path.join(cfg().pastaTrabalho, nome), null));
-ipcMain.handle("semana:gravar", (_e, semana) => {
+ipcMain.handle("semana:ler", async (_e, nome) => {
+  const local = lerJSON(path.join(cfg().pastaTrabalho, nome), null);
+  // Se o servidor tiver esta semana (pode ter sido mudada na página de admin pelo
+  // telemóvel), essa é que vale — e fica também gravada localmente.
+  const remota = await servidorFetch(`/api/admin/semanas/${nome}`);
+  if (remota) { gravarJSON(path.join(cfg().pastaTrabalho, nome), remota); return remota; }
+  return local;
+});
+ipcMain.handle("semana:gravar", async (_e, semana) => {
   const c = cfg();
   const nome = `semana-${semana.inicio}.json`;
   gravarJSON(path.join(c.pastaTrabalho, nome), semana);
@@ -78,15 +99,21 @@ ipcMain.handle("semana:gravar", (_e, semana) => {
   const copia = path.join(c.pastaTrabalho, "Copias de seguranca", `semana-${semana.inicio}_${carimbo}.json`);
   gravarJSON(copia, semana);
   gravarJSON(path.join(c.pastaTrabalho, "Copias de seguranca", "ultima", nome), semana);
+  await servidorFetch(`/api/admin/semanas/${nome}`, { method: "PUT", body: JSON.stringify(semana) });
   return { nome, copia };
 });
 
 // ---------- palavras-passe (só as chaves derivadas, nunca a palavra-passe) ----------
-ipcMain.handle("chaves:get", () => lerJSON(CHAVES(), {}));
-ipcMain.handle("chaves:set", (_e, ch) => {
+ipcMain.handle("chaves:get", async () => {
+  const remota = await servidorFetch("/api/admin/chaves");
+  if (remota) { gravarJSON(CHAVES(), remota); return remota; }
+  return lerJSON(CHAVES(), {});
+});
+ipcMain.handle("chaves:set", async (_e, ch) => {
   gravarJSON(CHAVES(), ch);
   const c = cfg();
   gravarJSON(path.join(c.pastaTrabalho, "Copias de seguranca", "motoristas-chaves.json"), ch);
+  await servidorFetch("/api/admin/chaves", { method: "PUT", body: JSON.stringify(ch) });
   return true;
 });
 

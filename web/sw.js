@@ -26,6 +26,7 @@ const EXTENSOES_CASCO = /\.(html|js|css|json)$/;
 self.addEventListener("fetch", (ev) => {
   const u = new URL(ev.request.url);
   if (u.pathname.startsWith("/api/")) return; // escalas e publicar: sempre em direto
+  if (u.pathname.startsWith("/admin")) return; // página de admin: nunca em cache
   if (ev.request.method !== "GET" || u.origin !== location.origin) return;
   const ehCasco = ev.request.mode === "navigate" || EXTENSOES_CASCO.test(u.pathname) || u.pathname === "/" || u.pathname.endsWith("/");
   if (ehCasco) {

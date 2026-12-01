@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin · Escalas</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<section id="vLogin" class="login">
+  <h1>Admin · Escalas</h1>
+  <p class="nota">O mesmo código de acesso (token) definido no .exe, em Definições → Código de acesso.</p>
+  <input id="iToken" type="password" placeholder="Código de acesso" autocomplete="current-password">
+  <button id="bEntrar" class="pri">Entrar</button>
+  <div id="lErro" class="erro-msg"></div>
+</section>
+
+<section id="vApp" hidden>
+  <header>
+    <h1>Admin · Escalas</h1>
+    <label>Semana <select id="semanas"></select></label>
+    <button id="bGuardar" class="pri">Guardar</button>
+    <button id="bPublicar" class="pub">Publicar para os motoristas</button>
+    <span id="estado"></span>
+    <button id="bSair">Sair</button>
+  </header>
+  <main id="conteudo"></main>
+</section>
+
+<div id="modal" class="modal" hidden><div class="caixa"><div id="mCorpo"></div><div class="botoes"><button id="mCancelar">Cancelar</button><button id="mOk" class="pri">OK</button></div></div></div>
+
+<script src="shared/crypto.js"></script>
+<script src="shared/render.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
