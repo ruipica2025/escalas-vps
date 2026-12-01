@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Escalas FlixBus</title>
+<link rel="stylesheet" href="shared/escalas.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <div class="marca"><img src="shared/img/flixbus.png" alt=""><span>Escalas</span></div>
+  <label>Semana <select id="semanas"></select></label>
+  <button id="bNova" title="Cria a semana seguinte a partir desta">Nova semana</button>
+  <button id="bGuardar" class="pri">Guardar</button>
+  <button id="bPublicar" class="pub">Publicar para os motoristas</button>
+  <button id="bImprimir" title="Imprimir ou guardar em PDF a linha aberta">Imprimir / PDF</button>
+  <button id="bExportarPdfs" title="Guarda um PDF por linha da semana atual, numa pasta à escolha">Exportar PDFs (todas as linhas)</button>
+  <span id="estado"></span>
+  <button id="bCredito" class="credito-btn" title="Sobre esta aplicação">Ruipica Productions</button>
+</header>
+<nav id="tabs"></nav>
+<main id="conteudo"></main>
+<div id="modal" class="modal" hidden><div class="caixa"><div id="mCorpo"></div><div class="botoes"><button id="mCancelar">Cancelar</button><button id="mOk" class="pri">OK</button></div></div></div>
+<script src="shared/crypto.js"></script>
+<script src="shared/avisos.js"></script>
+<script src="shared/render.js"></script>
+<script src="shared/edicao.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

@@ -11,8 +11,8 @@ const PORTA = process.env.PORTA || 8787;
 const TOKEN_ADMIN = process.env.TOKEN_ADMIN || "";
 const DADOS = process.env.DADOS_DIR || path.join(__dirname, "dados");
 const PASTA_PUBLICADO = path.join(DADOS, "Publicado");
-// A pasta "web" (a app PWA dos motoristas) vem do repositório goonbus —
-// ver deploy.sh, que a copia para aqui. Pode apontar-se para outro sítio com WEB_DIR.
+// A pasta "web" (a app PWA dos motoristas) está neste repositório.
+// Pode apontar-se para outro sítio com WEB_DIR.
 const PASTA_WEB = process.env.WEB_DIR || path.join(__dirname, "web");
 
 const NOME_OK = /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/;

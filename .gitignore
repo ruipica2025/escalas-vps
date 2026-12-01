@@ -1,3 +1,6 @@
 node_modules/
 .env
 dados/
+editor/app/shared/
+editor/app/dados/
+web/shared/

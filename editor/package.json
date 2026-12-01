@@ -1,0 +1,24 @@
+{
+  "name": "escalas-editor",
+  "productName": "Escalas FlixBus",
+  "version": "1.0.0",
+  "description": "Edição e publicação das escalas semanais (só a pessoa das escalas).",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "copiar": "node copiar.js",
+    "start": "node copiar.js && electron .",
+    "dist": "node copiar.js && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "pt.goonbus.escalas.editor",
+    "productName": "Escalas FlixBus",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "win": { "target": "nsis", "icon": "build-icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Escalas FlixBus" }
+  }
+}

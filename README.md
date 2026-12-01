@@ -100,13 +100,34 @@ Sempre que houver alterações neste repositório (ex.: uma correção na app We
 cd /opt/escalas-vps && bash deploy.sh
 ```
 
+## App Windows (editor)
+
+A pasta `editor/` tem a mesma app Windows que já existe no repositório
+`goonbus` (não mexida), mas adaptada para publicar para este servidor por
+HTTP em vez de usar o Google Drive:
+
+- Nas **Definições**, em vez de uma pasta do Google Drive, agora há dois
+  campos: **Endereço do servidor** (ex.: `https://goonbus.duckdns.org`) e
+  **Código de acesso (token)** (o mesmo valor de `TOKEN_ADMIN` no `.env` do
+  servidor).
+- "Publicar" chama `POST /api/publicar` com esse token; "Semanas publicadas"
+  lê de `GET /api/publicado`.
+- Continua a guardar sempre uma cópia de segurança local, dentro da pasta de
+  trabalho, em `Copias de seguranca/`.
+
+Para gerar o `.exe`:
+```
+cd editor
+npm install
+npm run dist
+```
+
 ## Falta ainda (próximos passos combinados)
 
-- Adaptar a app Windows (`editor/main.js`, no repositório `goonbus`) para
-  publicar por HTTP para `POST /api/publicar` (com o `TOKEN_ADMIN`) em vez de
-  escrever na pasta do Google Drive.
 - Adaptar `web/app.js` (aqui, neste repositório) para ler de
   `GET /api/publicado` e `GET /api/publicado/:nome` em vez da Google Drive
   API — já não precisa de `apiKey` nem `pastaId`.
+- Criar o workflow do GitHub Actions deste repositório para construir e
+  publicar o `.exe` automaticamente (como já acontece no `goonbus`).
 - Opcional: uma segunda página de administração (editor por browser), para
   deixar de depender só do `.exe`.

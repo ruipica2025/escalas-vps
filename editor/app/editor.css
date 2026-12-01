@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef1f5; height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ccd; }
+header .marca { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; margin-right: 8px; }
+header .marca img { height: 26px; }
+header select { padding: 4px; font-size: 14px; }
+button { padding: 6px 12px; border: 1px solid #aab; border-radius: 6px; background: #f7f8fa; cursor: pointer; font-size: 14px; }
+button:hover { background: #e8ebf0; }
+button.pri { background: #2e75b6; color: #fff; border-color: #2e75b6; }
+button.pub { background: #73d700; color: #000; border-color: #5fb000; font-weight: 600; }
+#estado { margin-left: auto; color: #555; font-size: 13px; }
+#estado.sujo { color: #c00; font-weight: 600; }
+nav { display: flex; gap: 2px; padding: 6px 12px 0; background: #dfe4ea; flex-wrap: wrap; }
+nav button { border-radius: 6px 6px 0 0; border-bottom: none; background: #cfd6de; }
+nav button.ativo { background: #fff; font-weight: 700; }
+nav button.av { background: #ffd7d7; }
+nav button.av.ok { background: #d6f5d6; }
+main { flex: 1; overflow: auto; background: #fff; }
+.painel { padding: 16px 20px; max-width: 1100px; }
+.painel h2 { margin-top: 0; }
+.painel table.lista { border-collapse: collapse; width: 100%; }
+.painel table.lista td, .painel table.lista th { border-bottom: 1px solid #e3e6ea; padding: 6px 8px; text-align: left; font-size: 14px; }
+.painel table.lista th { background: #f3f5f8; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.tag.sim { background: #d6f5d6; color: #1b5e20; } .tag.nao { background: #ffd7d7; color: #8b0000; } .tag.cinza { background: #eee; color: #555; }
+.aviso { padding: 6px 10px; border-left: 4px solid #e00; background: #fff1f1; margin: 4px 0; font-size: 14px; cursor: pointer; }
+.aviso.matricula { border-color: #e0a000; background: #fff8e0; }
+.aviso.jornada { border-color: #e06000; background: #fff0e6; }
+.ok-msg { padding: 10px; background: #e8f7e8; border-left: 4px solid #2e7d32; }
+.rel-folga { color: #888; font-style: italic; text-align: center; }
+.rel-ok { color: #1b5e20; font-size: 12px; }
+.rel-reduzido { color: #8b6000; font-weight: 600; font-size: 12px; background: #fff8e0; }
+.rel-insuf { color: #8b0000; font-weight: 600; font-size: 12px; background: #ffd7d7; }
+.campo { margin: 10px 0; } .campo label { display: inline-block; width: 280px; }
+.campo input[type=number] { width: 70px; }
+.caminho { font-family: Consolas, monospace; background: #f3f5f8; padding: 2px 6px; }
+.nota { color: #555; font-size: 13px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+.modal[hidden] { display: none; }
+.modal .caixa { background: #fff; border-radius: 10px; padding: 18px; min-width: 380px; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+.modal .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.modal input { width: 100%; padding: 6px; font-size: 15px; margin: 4px 0 8px; }
+.cor { width: 46px; height: 26px; padding: 0; border: 1px solid #999; }
+@media print {
+  header, nav { display: none; }
+  main { overflow: visible; }
+  body { background: #fff; height: auto; display: block; }
+}
+
+.credito-btn { margin-left: auto; background: none; border: 1px solid #ccc; color: #888; font-size: 11px;
+  padding: 3px 8px; border-radius: 6px; }
+.credito-btn:hover { color: #555; border-color: #999; }
