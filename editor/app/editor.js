@@ -195,7 +195,7 @@ $("#conteudo").addEventListener("click", async (e) => {
   const n = b.dataset.n, s = est.semana;
   if (b.dataset.acao === "add") {
     const nome = $("#novoMot").value.toUpperCase().replace(/\s+/g, " ").trim();
-    if (!nome) return;
+    if (!nome) return info("Escreva o nome do motorista no campo antes de carregar em Acrescentar.");
     if (s.motoristas.some((x) => CR.normalizarNome(x) === CR.normalizarNome(nome))) return info("Esse motorista já existe.");
     s.motoristas.push(nome); s.motoristas.sort((a, b) => a.localeCompare(b, "pt")); marcarSujo(); mostrar();
   } else if (b.dataset.acao === "pw") {
@@ -230,7 +230,8 @@ $("#conteudo").addEventListener("click", async (e) => {
     s.motoristas = s.motoristas.filter((x) => x !== n); delete est.chaves[n]; await api.chavesSet(est.chaves); marcarSujo(); mostrar();
   } else if (b.dataset.acao === "addmat") {
     const v = $("#novaMat").value.toUpperCase().trim().replace(/^(\d+)\s*-\s*/, "$1 - ");
-    if (!v || s.matriculas.includes(v)) return;
+    if (!v) return info("Escreva a matrícula no campo antes de carregar em Acrescentar.");
+    if (s.matriculas.includes(v)) return info("Essa matrícula já existe.");
     s.matriculas.push(v); s.matriculas.sort();
     s.linhas.forEach((l) => { l.cores[v] = l.cores[v] || ["9BC2E6", "000000"]; });
     marcarSujo(); mostrar();
