@@ -173,7 +173,6 @@ function painelMotoristas() {
   A palavra-passe não fica guardada em lado nenhum: a app guarda só uma chave derivada dela. Depois de mudar acessos, publique de novo.</p>
   <p><input id="novoMot" placeholder="Nome do novo motorista" style="width:300px;padding:5px"> <button data-acao="add">Acrescentar</button>
   <button data-acao="pwdefeito" title="Primeiro nome + 2026 (ex.: Carlos Rafael → carlos2026), só para quem ainda não tem palavra-passe">Definir palavra-passe por defeito a quem falta</button>
-  <button data-acao="pwdefeitoTodos" title="Primeiro nome + 2026 para TODOS, mesmo quem já tem uma definida — apaga as que já existiam. Botão provisório." style="background:#fde8e8">⚠ Repor por defeito a TODOS (provisório)</button>
   <button data-acao="republicar" style="float:right" title="Volta a publicar todas as semanas já publicadas com os acessos atuais">Aplicar acessos a todas as semanas publicadas</button></p>
   <table class="lista"><tr><th>Nome</th><th>Palavra-passe</th><th>Acesso à app</th><th></th></tr>`;
   s.motoristas.forEach((n) => {
@@ -223,23 +222,6 @@ $("#conteudo").addEventListener("click", async (e) => {
     }
     await api.chavesSet(est.chaves); mostrar();
     info(`<h3>Palavras-passe por defeito definidas ✔</h3><p>${lista.join("<br>") || "(nenhuma)"}</p>
-      ${falhas.length ? `<p class="nota">Falharam: ${falhas.join("<br>")}</p>` : ""}
-      <p class="nota">Publique de novo para que passem a valer na app. Comunique-as aos motoristas em mão.</p>`);
-  } else if (b.dataset.acao === "pwdefeitoTodos") {
-    if (!s.motoristas.length) return info("Não há motoristas.");
-    if (!confirm(`ATENÇÃO: isto substitui a palavra-passe de TODOS os ${s.motoristas.length} motoristas pela por defeito (primeiro nome + 2026), incluindo quem já tinha uma própria definida. Continuar?`)) return;
-    const lista = [], falhas = [];
-    for (const m of s.motoristas) {
-      const p = passeDefeito(m);
-      try {
-        est.chaves[m] = Object.assign(await CR.novaChaveMotorista(p), { ativo: true, definidaEm: new Date().toISOString() });
-        lista.push(`${esc(m)}: <b>${esc(p)}</b>`);
-      } catch (e) {
-        falhas.push(`${esc(m)}: ${esc(e.message || String(e))}`);
-      }
-    }
-    await api.chavesSet(est.chaves); mostrar();
-    info(`<h3>Palavras-passe repostas por defeito para TODOS ✔</h3><p>${lista.join("<br>") || "(nenhuma)"}</p>
       ${falhas.length ? `<p class="nota">Falharam: ${falhas.join("<br>")}</p>` : ""}
       <p class="nota">Publique de novo para que passem a valer na app. Comunique-as aos motoristas em mão.</p>`);
   } else if (b.dataset.acao === "tog") {
