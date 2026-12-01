@@ -1,0 +1,86 @@
+// Servidor "Escalas" — substitui o Google Drive + Cloudflare Worker.
+// Serve a app Web (pasta WEB_DIR) e guarda/serve as escalas publicadas.
+// Sem base de dados: cada publicação é um ficheiro novo em DADOS/Publicado,
+// exatamente como antes era um ficheiro novo na pasta do Drive.
+"use strict";
+const path = require("path");
+const fs = require("fs");
+const express = require("express");
+
+const PORTA = process.env.PORTA || 8787;
+const TOKEN_ADMIN = process.env.TOKEN_ADMIN || "";
+const DADOS = process.env.DADOS_DIR || path.join(__dirname, "dados");
+const PASTA_PUBLICADO = path.join(DADOS, "Publicado");
+// A pasta "web" (a app PWA dos motoristas) vem do repositório goonbus —
+// ver deploy.sh, que a copia para aqui. Pode apontar-se para outro sítio com WEB_DIR.
+const PASTA_WEB = process.env.WEB_DIR || path.join(__dirname, "web");
+
+const NOME_OK = /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/;
+
+fs.mkdirSync(PASTA_PUBLICADO, { recursive: true });
+
+if (!TOKEN_ADMIN) {
+  console.error("Falta a variável de ambiente TOKEN_ADMIN (token que só a app Windows conhece). A publicar fica desligado até a definires.");
+}
+
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "2mb" }));
+
+// ---------------- app Web (PWA) ----------------
+if (fs.existsSync(PASTA_WEB)) {
+  app.use(express.static(PASTA_WEB, { extensions: [], index: "index.html" }));
+} else {
+  console.error(`Pasta da app Web não encontrada em ${PASTA_WEB} — corre deploy.sh primeiro, ou define WEB_DIR. A API continua a funcionar.`);
+}
+
+// ---------------- API ----------------
+// Lista as escalas publicadas (equivalente a listar a pasta "Publicado" do Drive).
+// É pública (sem token) de propósito: o conteúdo de cada ficheiro vem cifrado,
+// tal como já acontecia com a pasta do Drive partilhada "qualquer pessoa com o link".
+app.get("/api/publicado", (_req, res) => {
+  let ficheiros = [];
+  try {
+    ficheiros = fs.readdirSync(PASTA_PUBLICADO).filter((f) => NOME_OK.test(f));
+  } catch (e) {
+    return res.status(500).json({ erro: "Não foi possível ler a pasta Publicado." });
+  }
+  res.json(
+    ficheiros.map((nome) => {
+      const st = fs.statSync(path.join(PASTA_PUBLICADO, nome));
+      return { nome, modificado: st.mtime.toISOString() };
+    })
+  );
+});
+
+// Descarrega o conteúdo de uma publicação (o JSON cifrado).
+app.get("/api/publicado/:nome", (req, res) => {
+  const nome = req.params.nome;
+  if (!NOME_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
+  const f = path.join(PASTA_PUBLICADO, nome);
+  if (!fs.existsSync(f)) return res.status(404).json({ erro: "Não encontrado." });
+  res.sendFile(f);
+});
+
+// Publicar uma nova escala — só a app Windows chama isto, com o token de administrador.
+app.post("/api/publicar", (req, res) => {
+  const auth = req.get("authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!TOKEN_ADMIN || token !== TOKEN_ADMIN) return res.status(401).json({ erro: "Token inválido." });
+
+  const { nome, conteudo } = req.body || {};
+  if (!nome || !NOME_OK.test(nome)) return res.status(400).json({ erro: "Nome inválido." });
+  if (!conteudo || conteudo.formato !== "escalas-semana-v1") return res.status(400).json({ erro: "Conteúdo inválido." });
+
+  const f = path.join(PASTA_PUBLICADO, nome);
+  const tmp = f + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(conteudo), "utf8");
+  fs.renameSync(tmp, f);
+  res.json({ ok: true, nome });
+});
+
+app.get("/api/estado", (_req, res) => res.json({ ok: true, publicadas: fs.readdirSync(PASTA_PUBLICADO).filter((f) => NOME_OK.test(f)).length }));
+
+app.listen(PORTA, () => {
+  console.log(`Servidor Escalas a correr na porta ${PORTA}. Pasta Publicado: ${PASTA_PUBLICADO}`);
+});

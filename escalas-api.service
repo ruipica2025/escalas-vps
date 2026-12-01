@@ -1,0 +1,14 @@
+[Unit]
+Description=Servidor Escalas (API + app Web)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/escalas-vps
+EnvironmentFile=/opt/escalas-vps/.env
+ExecStart=/usr/bin/node index.js
+Restart=on-failure
+User=escalas
+
+[Install]
+WantedBy=multi-user.target
