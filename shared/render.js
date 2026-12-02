@@ -29,8 +29,10 @@
   // modo admin da web (telemóvel), que não mexe nos horários.
   function celNome(ctx, key, nome) {
     const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
-    if (ctx.editar || ctx.editarMenus) return `<td colspan="2" class="nome${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
-    return `<td colspan="2" class="nome${err}">${esc(nome)}</td>`;
+    // Motorista por definir (nome só com "?"): destaca sempre a amarelo.
+    const porDefinir = /^\?+$/.test(String(nome || "").trim()) ? " amarelo" : "";
+    if (ctx.editar || ctx.editarMenus) return `<td colspan="2" class="nome${err}${porDefinir}"><select class="${porDefinir.trim()}" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
+    return `<td colspan="2" class="nome${err}${porDefinir}">${esc(nome)}</td>`;
   }
   function celBus(ctx, linha, key, pl) {
     const cor = pl && linha.cores[pl];
