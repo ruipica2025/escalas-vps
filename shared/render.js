@@ -103,6 +103,10 @@
     s.dias.forEach((dia) => {
       const cols = linha.colunas.map((col) => linhasColuna(ctx, linha, col, dia));
       const n = Math.max(...cols.map((c) => c.length));
+      // Cada dia fica no seu próprio <tbody>: a célula do dia usa rowspan sobre
+      // estas linhas, por isso a impressão não pode cortar a página a meio do
+      // grupo (partiria essa célula e duplicaria/cortava nomes entre páginas).
+      h += "<tbody>";
       for (let r = 0; r < n; r++) {
         h += "<tr>";
         if (r === 0) h += `<td class="dia" rowspan="${n}"><span>${esc(rotuloDia(s.inicio, dia.idx))}</span></td>`;
@@ -113,6 +117,7 @@
         h += "</tr>";
       }
       h += `<tr class="sepdia"><td colspan="${1 + ncol * 4}"></td></tr>`;
+      h += "</tbody>";
     });
     return h + "</table></div>";
   }

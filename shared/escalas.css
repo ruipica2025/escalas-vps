@@ -49,4 +49,6 @@ table.pars td.h { text-align: right; font-weight: 700; width: 56px; }
 @media print {
   .folha { page-break-after: always; padding: 0; }
   table.esc select, table.esc input { appearance: none; }
+  table.esc tbody { page-break-inside: avoid; break-inside: avoid; }
+  table.esc thead { display: table-header-group; }
 }
