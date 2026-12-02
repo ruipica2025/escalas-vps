@@ -52,4 +52,23 @@ table.pars td.h { text-align: right; font-weight: 700; width: 56px; }
   table.esc select, table.esc input { appearance: none; }
   table.esc tbody { page-break-inside: avoid; break-inside: avoid; }
   table.esc thead { display: table-header-group; }
+
+  /* A tabela foi desenhada para edição no ecrã (letra grande, fácil de clicar);
+     para o PDF impresso, muito mais compacta — para caberem vários dias por página,
+     como no mapa original. */
+  .folha { padding: 0; }
+  .folha .cab { margin: 0 0 4px 18px; gap: 12px; }
+  .folha .logos img:first-child { height: 20px; }
+  .folha .logos img:last-child { height: 13px; }
+  .folha .t1 { font-size: 13px; }
+  .folha .t2 { font-size: 11px; }
+  table.esc td { font-size: 7px; height: 10px; padding: 0 2px; }
+  table.esc.multi td { font-size: 6.5px; }
+  table.esc.multi td.bus, table.esc.multi td.nome { font-size: 7px; }
+  table.esc td.dia { font-size: 7px; width: 30px; }
+  table.esc td.nome { font-size: 7.5px; }
+  table.esc td.bus { font-size: 7.5px; }
+  table.esc td.lig { font-size: 6px; }
+  table.esc td.rot { font-size: 5px; }
+  table.esc tr.sepdia td { height: 3px; }
 }
