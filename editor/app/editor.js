@@ -53,8 +53,11 @@ async function abrirSemana(nome) {
 // ---------------- separadores ----------------
 function desenharTabs() {
   const s = est.semana, n = est.avisos.avisos.length;
-  const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
-  t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"], ["DEF", "Definições"]);
+  // Sem semana aberta (ex.: PC novo, sem nenhuma escala local ainda), mostra só
+  // "Definições" — é preciso para configurar o servidor antes de haver dados.
+  const t = s ? s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]) : [];
+  if (s) t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  t.push(["DEF", "Definições"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
     if (k === "AV") cls += n ? " av" : " av ok";
@@ -252,6 +255,33 @@ $("#conteudo").addEventListener("click", async (e) => {
     const servidorToken = $("#iServidorToken").value.trim();
     est.cfg = await api.cfgSet({ servidorUrl, servidorToken });
     info("Dados do servidor guardados.");
+  } else if (b.dataset.acao === "verServidor") {
+    let lista;
+    try { lista = await api.listarSemanasServidor(); }
+    catch (e) { return info(`<h3>Falhou</h3><p class="nota">${esc(e.message || String(e))}</p>`); }
+    if (!lista.length) return info("O servidor ainda não tem nenhuma semana guardada.");
+    lista.sort((a, b2) => (a.inicio < b2.inicio ? 1 : -1));
+    const aoClicarTransferir = async (e2) => {
+      const t = e2.target.closest("button[data-transferir]");
+      if (!t) return;
+      const nome = t.dataset.transferir;
+      t.disabled = true; t.textContent = "A transferir…";
+      try {
+        await api.transferirSemana(nome);
+        $("#mCorpo").removeEventListener("click", aoClicarTransferir);
+        $("#mCancelar").click();
+        est.tab = null;
+        await carregarLista(nome); await abrirSemana(nome);
+      } catch (err) {
+        t.disabled = false; t.textContent = "Trazer para este PC";
+        info(`<h3>Falhou</h3><p class="nota">${esc(err.message || String(err))}</p>`);
+      }
+    };
+    $("#mCorpo").addEventListener("click", aoClicarTransferir);
+    await modal(`<h3>Semanas no servidor</h3>${lista.map((x) => `
+      <div class="campo">${esc(R.tituloSemana(x.inicio))}
+      <button data-transferir="${esc(x.nome)}">Trazer para este PC</button></div>`).join("")}`);
+    $("#mCorpo").removeEventListener("click", aoClicarTransferir);
   } else if (b.dataset.acao === "guardarSenhaWeb") {
     const senha = $("#iSenhaWeb").value.trim();
     if (senha.length < 8) return info("O código de admin da página web tem de ter pelo menos 8 caracteres.");
@@ -292,9 +322,11 @@ $("#conteudo").addEventListener("input", (e) => {
 
 // ---------------- definições ----------------
 function painelDefinicoes() {
-  const c = est.cfg, L = est.semana.limites;
+  const c = est.cfg, L = est.semana && est.semana.limites;
   const lim = (k, t) => `<div class="campo"><label>${t}</label><input type="number" data-lim="${k}" value="${L[k]}"></div>`;
   return `<div class="painel"><h2>Definições</h2>
+  ${est.semana ? "" : `<p class="nota">Ainda não há nenhuma escala nesta pasta de trabalho (ex.: primeira vez num PC novo). Configure aqui o servidor e depois:</p>
+  <button data-acao="verServidor">Ver semanas no servidor…</button>`}
   <h3>Pasta de trabalho</h3>
   <div class="campo"><label>Pasta de trabalho (escalas)</label><span class="caminho">${esc(c.pastaTrabalho || "")}</span> <button data-acao="pastaTrab">Mudar</button> <button data-acao="abrir" data-p="${esc(c.pastaTrabalho || "")}">Abrir</button></div>
   <p class="nota">A app grava aí todas as semanas e, dentro de <b>Copias de seguranca</b>, uma cópia de cada gravação, as chaves dos motoristas e o que foi publicado.</p>
@@ -307,8 +339,8 @@ function painelDefinicoes() {
   <div class="campo"><label>Código de admin da página web</label><input id="iSenhaWeb" type="text" autocomplete="off" spellcheck="false" placeholder="mínimo 8 caracteres" style="width:320px"></div>
   <button data-acao="guardarSenhaWeb">Guardar código de admin da web</button>
   <p class="nota">É o código usado só para entrar na página de admin pelo telemóvel/tablet (admin.html) — nunca o código de acesso (token) acima, esse fica só para este programa. Defina aqui, carregue em "Guardar código de admin da web" e passe a usar este código na página web.</p>
-  <h3>Limites dos avisos</h3>
-  ${lim("toleranciaMatriculaMin", "Tolerância para matrículas (min)")}${lim("jornadaMaxH", "Jornada máxima por dia (h)")}${lim("conducaoMaxH", "Condução máxima por dia (h)")}${lim("repousoMinH", "Repouso mínimo entre dias (h)")}
+  ${L ? `<h3>Limites dos avisos</h3>
+  ${lim("toleranciaMatriculaMin", "Tolerância para matrículas (min)")}${lim("jornadaMaxH", "Jornada máxima por dia (h)")}${lim("conducaoMaxH", "Condução máxima por dia (h)")}${lim("repousoMinH", "Repouso mínimo entre dias (h)")}` : ""}
   </div>`;
 }
 
@@ -318,18 +350,21 @@ $("#semanas").addEventListener("change", async (e) => {
   abrirSemana(e.target.value);
 });
 $("#bGuardar").onclick = async () => {
+  if (!est.semana) return info("Ainda não há nenhuma semana aberta. Veja as Definições.");
   est.semana.editadoEm = new Date().toISOString();
   const r = await api.gravarSemana(est.semana);
  
   est.nome = r.nome; marcarSujo(false); await carregarLista(r.nome);
 };
 $("#bAtualizar").onclick = async () => {
+  if (!est.semana) return info("Ainda não há nenhuma semana aberta para atualizar. Veja as Definições.");
   if (est.sujo && !confirm("Há alterações por guardar nesta semana. Perdê-las e ir buscar a versão do servidor?")) return;
   est.chaves = await api.chavesGet();
   await abrirSemana(est.nome);
   info("Atualizado a partir do servidor ✔");
 };
 $("#bNova").onclick = async () => {
+  if (!est.semana) return info(`Ainda não há nenhuma semana para copiar. Configure primeiro o servidor nas Definições e carregue em "Atualizar do servidor", ou copie manualmente um ficheiro de semana para a pasta de trabalho.`);
   const d = new Date(est.semana.inicio + "T12:00:00"); d.setDate(d.getDate() + 7);
   const sug = d.toISOString().slice(0, 10);
   const v = await modal(`<h3>Nova semana</h3><label>Primeiro dia da semana</label><input type="date" id="dNova" value="${sug}">
@@ -351,6 +386,7 @@ function nomeFicheiroPdf(codigo, inicio) {
 }
 $("#bExportarPdfs").onclick = async () => {
   const s = est.semana;
+  if (!s) return info("Ainda não há nenhuma semana aberta. Veja as Definições.");
   if (!s.linhas.length) return info("Esta semana não tem linhas.");
   const pasta = await api.escolherPasta("Pasta onde guardar os PDFs");
   if (!pasta) return;
@@ -375,6 +411,7 @@ function motoristasAtivos(s) {
 }
 $("#bPublicar").onclick = async () => {
   const s = est.semana, n = est.avisos.avisos.length;
+  if (!s) return info("Ainda não há nenhuma semana aberta. Veja as Definições.");
   if (!est.cfg.servidorUrl || !est.cfg.servidorToken) return info("Configure primeiro o servidor nas Definições.");
   // Grava sempre antes de publicar (mesmo sem alterações por guardar), para garantir
   // que a semana fica sempre também no servidor — não só localmente.
@@ -429,5 +466,5 @@ $("#bCredito").onclick = () => info(`<h3>Escalas FlixBus</h3><p>Aplicação feit
   est.chaves = await api.chavesGet();
   const lst = await carregarLista();
   if (lst.length) await abrirSemana(lst[0]);
-  else $("#conteudo").innerHTML = `<div class="painel">Não há escalas na pasta de trabalho.</div>`;
+  else { est.tab = "DEF"; desenharTabs(); mostrar(); }
 })();

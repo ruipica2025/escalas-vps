@@ -82,6 +82,23 @@ ipcMain.handle("semanas:listar", () => {
   if (!fs.existsSync(c.pastaTrabalho)) return [];
   return fs.readdirSync(c.pastaTrabalho).filter((f) => /^semana-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse();
 });
+// Lista as semanas que existem no servidor (não só as locais) — para um PC novo,
+// sem nenhuma semana ainda na pasta de trabalho, conseguir ver e trazer uma.
+ipcMain.handle("semanas:listarServidor", async () => {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) throw new Error("Configure primeiro o endereço e o código de acesso (token) do servidor.");
+  const r = await servidorFetch("/api/admin/semanas");
+  if (!r) throw new Error("Não foi possível ligar ao servidor. Verifique o endereço, o token e a ligação à internet.");
+  return r; // [{ nome, inicio, editadoEm }]
+});
+// Traz uma semana do servidor para a pasta de trabalho local (sem precisar já de
+// nenhuma semana aberta) — usado no mesmo caso de um PC novo.
+ipcMain.handle("semana:transferir", async (_e, nome) => {
+  const remota = await servidorFetch(`/api/admin/semanas/${nome}`);
+  if (!remota) throw new Error("Não foi possível obter essa semana do servidor.");
+  gravarJSON(path.join(cfg().pastaTrabalho, nome), remota);
+  return remota;
+});
 ipcMain.handle("semana:ler", async (_e, nome) => {
   const local = lerJSON(path.join(cfg().pastaTrabalho, nome), null);
   // Se o servidor tiver esta semana (pode ter sido mudada na página de admin pelo

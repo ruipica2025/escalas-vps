@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("api", {
   escolherPasta: (titulo) => ipcRenderer.invoke("pasta:escolher", titulo),
   abrirPasta: (p) => ipcRenderer.invoke("pasta:abrir", p),
   listarSemanas: () => ipcRenderer.invoke("semanas:listar"),
+  listarSemanasServidor: () => ipcRenderer.invoke("semanas:listarServidor"),
+  transferirSemana: (nome) => ipcRenderer.invoke("semana:transferir", nome),
   lerSemana: (nome) => ipcRenderer.invoke("semana:ler", nome),
   gravarSemana: (s) => ipcRenderer.invoke("semana:gravar", s),
   chavesGet: () => ipcRenderer.invoke("chaves:get"),
