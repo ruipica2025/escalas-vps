@@ -97,6 +97,17 @@
   }
   function cap(s) { return String(s || "").toLowerCase().replace(/(^|[\s(])\S/g, (c) => c.toUpperCase()); }
 
+  // Dia de trabalho anterior de um motorista, saltando folgas (dias sem nenhum
+  // serviço) — o descanso conta-se desde o fim desse dia, mesmo que haja 1 ou
+  // mais dias de folga pelo meio, e não só quando o dia mesmo antes foi trabalhado.
+  function diaAnteriorTrabalhado(porDia, nome, d) {
+    for (let i = d - 1; i >= 0; i--) {
+      const lst = porDia.get(nome + "|" + i);
+      if (lst) return lst;
+    }
+    return null;
+  }
+
   function calcular(semana) {
     const L = semana.limites || {};
     const tol = L.toleranciaMatriculaMin ?? 15, jMax = (L.jornadaMaxH ?? 15) * 60, cMax = (L.conducaoMaxH ?? 10) * 60, rMin = (L.repousoMinH ?? 9) * 60;
@@ -130,12 +141,12 @@
       const [nome, d] = [lst[0].valor, lst[0].dia];
       const ini = Math.min(...lst.map((x) => x.a)), fim = Math.max(...lst.map((x) => x.b));
       const cond = lst.reduce((s, x) => s + (x.b - x.a), 0);
-      const ant = porDia.get(nome + "|" + (d - 1));
+      const ant = diaAnteriorTrabalhado(porDia, nome, d);
       const rep = ant ? ini - Math.max(...ant.map((x) => x.b)) : null;
       const partes = [];
       if (fim - ini > jMax) partes.push(`jornada de ${fmt(fim - ini)} (mais de ${jMax / 60}h de disponibilidade)`);
       if (cond > cMax) partes.push(`condução de ${fmt(cond)} no dia (mais de ${cMax / 60}h)`);
-      if (rep != null && rep < rMin) partes.push(`só ${fmt(rep)} de repouso desde o dia anterior (mínimo ${rMin / 60}h)`);
+      if (rep != null && rep < rMin) partes.push(`só ${fmt(rep)} de repouso desde o último dia trabalhado (mínimo ${rMin / 60}h)`);
       if (partes.length) {
         const cels = [...new Set(lst.map((x) => x.cel))];
         avisos.push({ tipo: "jornada", texto: `${nome} · ${dl(d)}: ${partes.join(" · ")}`, celulas: cels });
@@ -191,7 +202,7 @@
         const inicioMin = Math.min(...lst.map((x) => x.a)), fimMin = Math.max(...lst.map((x) => x.b));
         const conducaoMin = lst.reduce((s, x) => s + (x.b - x.a), 0);
         conducaoTotalMin += conducaoMin;
-        const ant = porDia.get(nome + "|" + (d - 1));
+        const ant = diaAnteriorTrabalhado(porDia, nome, d);
         let repousoMin = null, repousoTipo = null;
         if (ant) {
           repousoMin = inicioMin - Math.max(...ant.map((x) => x.b));
