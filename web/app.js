@@ -240,11 +240,12 @@ function exportarAjudasXLSX() {
   const total = s.almoco + s.jantar + s.flixbus + s.outros;
   const nome = st.sessao.nomeMostrar || st.sessao.nome;
   const rows = [
-    [{ v: "Ajudas de Custo", bold: true, center: true, merge: 7 }],
-    [{ v: "Mês", bold: true }, { v: `${MESES_PT[mes]} ${ano}`, merge: 2 }, { v: "Nome", bold: true }, { v: nome, merge: 3 }],
+    [{ v: "Ajudas de Custo", bold: true, center: true, merge: 8 }],
+    [{ v: "Mês", bold: true }, { v: `${MESES_PT[mes]} ${ano}`, merge: 2 }, { v: "Nome", bold: true }, { v: nome, merge: 4 }],
     [{ v: "" }, { v: "LINHA", bold: true, center: true }, { v: "SERVIÇO", bold: true, center: true },
       { v: "ALMOÇO", bold: true, center: true }, { v: "JANTAR", bold: true, center: true },
-      { v: "FLIXBUS", bold: true, center: true }, { v: "OUTROS", bold: true, center: true }],
+      { v: "FLIXBUS", bold: true, center: true }, { v: "OUTROS", bold: true, center: true },
+      { v: "NOTA", bold: true, center: true }],
   ];
   linhas.forEach((l) => {
     rows.push([
@@ -255,6 +256,7 @@ function exportarAjudasXLSX() {
       { v: num(l.jantar), center: true, money: true },
       { v: num(l.flixbus), center: true, money: true },
       { v: num(l.outros), center: true, money: true },
+      { v: l.nota || "" },
     ]);
   });
   rows.push([
@@ -267,7 +269,7 @@ function exportarAjudasXLSX() {
   rows.push([{ v: "TOTAL", bold: true }, { v: total, bold: true, center: true, money: true }]);
   const bytes = window.MiniXlsx.build(rows, {
     sheetName: `${MESES_PT[mes]} ${ano}`.slice(0, 31),
-    colWidths: [6, 11, 10, 10, 10, 10, 10],
+    colWidths: [6, 11, 10, 10, 10, 10, 10, 22],
   });
   const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
