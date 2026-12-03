@@ -142,6 +142,7 @@ async function gerarAjudasCusto(ano, mes) {
   const nome = st.sessao.nomeMostrar || st.sessao.nome;
   const editado = carregarEditado(ano, mes);
   const diasNoMes = new Date(ano, mes + 1, 0).getDate();
+  const feriados = AJ.feriadosPT(ano, mes);
   const linhas = [];
   for (let d = 1; d <= diasNoMes; d++) {
     const data = new Date(ano, mes, d), iso = data.toISOString().slice(0, 10);
@@ -170,7 +171,7 @@ async function gerarAjudasCusto(ano, mes) {
       jantar: ed.jantar != null ? ed.jantar : valores.jantar,
       flixbus: ed.flixbus != null ? ed.flixbus : valores.flixbus + valores.plus,
       outros: ed.outros != null ? ed.outros : 0,
-      nota: ed.nota || "",
+      nota: ed.nota != null && ed.nota !== "" ? ed.nota : (feriados.includes(d) ? "feriado" : ""),
     });
   }
   return linhas;
@@ -223,7 +224,7 @@ async function mostrarAjudas() {
         </tfoot>
       </table>
       <button id="bExportarAjudas" class="btn-primario">Exportar (.xlsx)</button>
-      <p class="nota">Linha e Serviço vêm das escalas publicadas. Os valores a dinheiro podes corrigir à mão; folgas, férias, feriados ou deslocações escreve na Nota.</p>
+      <p class="nota">Linha e Serviço vêm das escalas publicadas. Os valores a dinheiro podes corrigir à mão; os feriados já vêm marcados na Nota — folgas, férias ou deslocações escreve lá à mão.</p>
     </div>`;
 }
 function guardarCampoAjudas(dia, campo, valor) {

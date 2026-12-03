@@ -96,7 +96,22 @@
     return { flixbus, almoco, jantar, plus };
   }
 
-  const api = { itensDoDia, resumoDia, regrasNacionais, minParaHora };
+  function pascoa(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, mo - 1, da);
+  }
+  /** Dias do mês (m: 0-11) que são feriado nacional em Portugal. */
+  function feriadosPT(y, m) {
+    const fixos = [[0, 1], [3, 25], [4, 1], [5, 10], [7, 15], [9, 5], [10, 1], [11, 1], [11, 8], [11, 25]];
+    const pasc = pascoa(y), add = (n) => new Date(pasc.getFullYear(), pasc.getMonth(), pasc.getDate() + n);
+    const todos = fixos.map(([mm, dd]) => new Date(y, mm, dd)).concat([add(-2), pasc, add(60)]);
+    return todos.filter((d) => d.getMonth() === m).map((d) => d.getDate()).sort((a, b) => a - b);
+  }
+
+  const api = { itensDoDia, resumoDia, regrasNacionais, minParaHora, feriadosPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasAjudas = api;
 })(typeof window !== "undefined" ? window : globalThis);
