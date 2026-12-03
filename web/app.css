@@ -5,7 +5,7 @@ body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background
 .login .lg1 { height: 46px; align-self: center; } .login .lg2 { height: 28px; align-self: center; margin-top: 4px; }
 .login h1 { text-align: center; margin: 16px 0 24px; }
 .login label { font-size: 14px; color: #444; margin-top: 10px; }
-.login input { font-size: 18px; padding: 12px; border: 1px solid #bbb; border-radius: 8px; margin-top: 4px; }
+.login input, .login select { font-size: 18px; padding: 12px; border: 1px solid #bbb; border-radius: 8px; margin-top: 4px; width: 100%; box-sizing: border-box; background: #fff; }
 .login button { margin-top: 22px; font-size: 18px; padding: 14px; border: none; border-radius: 8px; background: #73d700; font-weight: 700; }
 .erro-msg { color: #c00; margin-top: 12px; min-height: 20px; text-align: center; }
 .nota { color: #666; font-size: 13px; text-align: center; }

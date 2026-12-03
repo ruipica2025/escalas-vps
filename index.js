@@ -111,6 +111,15 @@ app.post("/api/publicar", (req, res) => {
 
 app.get("/api/estado", (_req, res) => res.json({ ok: true, publicadas: fs.readdirSync(PASTA_PUBLICADO).filter((f) => NOME_OK.test(f)).length }));
 
+// Lista pública (sem login) só com os nomes dos motoristas ativos — nunca palavras-passe
+// nem escalas — só para preencher o menu de escolha no ecrã de entrada.
+app.get("/api/motoristas", (_req, res) => {
+  let chaves = {};
+  try { chaves = JSON.parse(fs.readFileSync(FICHEIRO_CHAVES, "utf8")); } catch {}
+  const nomes = Object.keys(chaves).filter((n) => chaves[n] && chaves[n].ativo !== false).sort((a, b) => a.localeCompare(b, "pt"));
+  res.json(nomes);
+});
+
 // ---------------- admin: semanas em bruto e chaves dos motoristas ----------------
 // Só com o token de administrador. Dá ao .exe (sincronização) e à página de admin na
 // web (pelo telemóvel) acesso aos mesmos dados: horários, motoristas, matrículas e as

@@ -62,7 +62,7 @@ async function carregarLocais() {
 $("#bEntrar").onclick = async () => {
   const nome = $("#iNome").value, pw = $("#iPass").value;
   $("#lErro").textContent = "";
-  if (!nome.trim() || !pw) { $("#lErro").textContent = "Escreva o nome e a palavra-passe."; return; }
+  if (!nome.trim() || !pw) { $("#lErro").textContent = "Escolha o seu nome e escreva a palavra-passe."; return; }
   $("#bEntrar").disabled = true; $("#bEntrar").textContent = "A verificar…";
   try {
     try { await sincronizar(); } catch (e) { if (!(await dbTodos()).length) throw e; }
@@ -277,7 +277,26 @@ function exportarAjudasXLSX() {
 }
 
 // ---------------- ecrãs ----------------
-function mostrarLogin(msg) { $("#vApp").hidden = true; $("#vLogin").hidden = false; $("#lErro").textContent = msg || ""; }
+let listaMotoristasCarregada = false;
+async function carregarListaMotoristas() {
+  if (listaMotoristasCarregada) return;
+  const sel = $("#iNome");
+  try {
+    const r = await fetch("api/motoristas");
+    if (!r.ok) throw new Error("falhou");
+    const nomes = await r.json();
+    sel.innerHTML = '<option value="" disabled selected>Escolha o seu nome…</option>' +
+      nomes.map((n) => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+    listaMotoristasCarregada = true;
+  } catch (_) {
+    sel.innerHTML = '<option value="" disabled selected>Sem ligação — tente novamente</option>';
+  }
+}
+function mostrarLogin(msg) {
+  $("#vApp").hidden = true; $("#vLogin").hidden = false; $("#lErro").textContent = msg || "";
+  carregarListaMotoristas();
+}
+$("#iNome").addEventListener("focus", () => { if (!listaMotoristasCarregada) carregarListaMotoristas(); });
 function mostrarApp() {
   $("#vLogin").hidden = true; $("#vApp").hidden = false;
   $("#hNome").textContent = st.sessao.nomeMostrar || st.sessao.nome;
