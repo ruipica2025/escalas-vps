@@ -1,0 +1,44 @@
+name: Deploy automático no servidor (VPS)
+
+# Sempre que houver um push para main que toque no servidor/API ou na app
+# web, liga-se por SSH à VPS e corre o deploy.sh de lá (git pull, npm
+# install, gerar web/shared, reiniciar o serviço). A app Windows (editor/)
+# continua a ter o seu próprio build em build.yml, não é afetada por isto.
+#
+# Configuração necessária (uma vez só), em Settings → Secrets and
+# variables → Actions → New repository secret, neste repositório:
+#   VPS_HOST  - endereço da VPS (ex.: goonbus.duckdns.org)
+#   VPS_USER  - utilizador SSH (ex.: root ou o utilizador usado para deploy)
+#   VPS_SSH_KEY - chave privada SSH (dedicada ao deploy) com acesso a essa conta
+#   VPS_PORT  - opcional; só é preciso se a VPS não usar a porta SSH 22
+#   VPS_PATH  - opcional; caminho do repositório na VPS (por omissão ~/escalas-vps)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.js"
+      - "package.json"
+      - "package-lock.json"
+      - "web/**"
+      - "shared/**"
+      - "deploy.sh"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    name: Atualizar servidor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ligar por SSH e correr deploy.sh na VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            cd "${{ secrets.VPS_PATH || '~/escalas-vps' }}"
+            bash deploy.sh
