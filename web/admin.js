@@ -3,10 +3,11 @@
  * Definições do editor Windows e os mesmos dados (sincronizados pelo .exe no servidor). */
 "use strict";
 const $ = (s) => document.querySelector(s);
-const CR = window.EscalasCrypto, R = window.EscalasRender, ED = window.EscalasEdicao;
+const CR = window.EscalasCrypto, R = window.EscalasRender, ED = window.EscalasEdicao, AV = window.EscalasAvisos;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const K_TOKEN = "esc.admin.token";
-const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false, tab: null };
+const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false, tab: null, avisos: { avisos: [], celulasComErro: new Set() } };
+function recalcular() { est.avisos = AV.calcular(est.semana); }
 
 // ---------------- modal simples (igual ao do editor Windows) ----------------
 function modal(html, aoOk) {
@@ -81,13 +82,18 @@ async function abrirSemana(nome) {
   est.semana = semana; est.nome = nome; est.chaves = chaves || {};
   if (!est.tab || !semana.linhas.some((l) => "L:" + l.codigo === est.tab)) est.tab = "L:" + semana.linhas[0].codigo;
   marcarSujo(false);
+  recalcular();
   desenharTabs(); mostrar();
 }
 function desenharTabs() {
-  const s = est.semana;
+  const s = est.semana, n = est.avisos.avisos.length;
   const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
-  t.push(["MOT", "Motoristas"], ["MAT", "Matrículas"]);
-  $("#tabs").innerHTML = t.map(([k, txt]) => `<button data-tab="${k}" class="${k === est.tab ? "ativo" : ""}">${txt}</button>`).join("");
+  t.push(["AV", `Avisos (${n})`], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  $("#tabs").innerHTML = t.map(([k, txt]) => {
+    let cls = k === est.tab ? "ativo" : "";
+    if (k === "AV") cls += n ? " av" : " av ok";
+    return `<button data-tab="${k}" class="${cls}">${txt}</button>`;
+  }).join("");
 }
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; est.tab = b.dataset.tab; desenharTabs(); mostrar(); });
 function marcarSujo(v) {
@@ -127,17 +133,35 @@ function mostrar() {
   const m = $("#conteudo"), sc = m.scrollTop, sl = m.scrollLeft;
   if (est.tab.startsWith("L:")) {
     // só os menus (motorista/matrícula/rendição) são editáveis — as horas ficam só para ler.
-    m.innerHTML = `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true }, est.tab.slice(2), "shared/img/")}</div>`;
-  } else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
+    m.innerHTML = `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true, erros: est.avisos.celulasComErro }, est.tab.slice(2), "shared/img/")}</div>`;
+  } else if (est.tab === "AV") m.innerHTML = painelAvisos();
+  else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
   m.scrollTop = sc; m.scrollLeft = sl;
 }
+
+// ---------------- avisos ----------------
+function painelAvisos() {
+  const a = est.avisos.avisos;
+  let h = `<div class="painel"><h2>Avisos</h2>`;
+  if (!a.length) return h + `<div class="ok-msg">✔ Sem avisos: nenhum motorista ou matrícula em 2 sítios à mesma hora e todas as jornadas dentro dos limites.</div></div>`;
+  const c = (t) => a.filter((x) => x.tipo === t).length;
+  h += `<p>Motoristas em 2 sítios: <b>${c("motorista")}</b> · Matrículas em 2 serviços: <b>${c("matricula")}</b> · Jornadas fora dos limites: <b>${c("jornada")}</b></p>`;
+  h += `<p class="nota">Toque num aviso para abrir a linha. As células com erro ficam a vermelho nas folhas.</p>`;
+  a.forEach((x) => { const lin = x.celulas[0].split("|")[1].split("-")[0]; h += `<div class="aviso ${x.tipo}" data-ir="${lin}">${esc(x.texto)}</div>`; });
+  return h + "</div>";
+}
+$("#conteudo").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-ir]");
+  if (a) { est.tab = "L:" + a.dataset.ir; desenharTabs(); mostrar(); }
+});
+
 $("#conteudo").addEventListener("change", (e) => {
   const k = e.target.dataset && e.target.dataset.k;
   if (!k) return;
   const erro = ED.aplicar(est.semana, k, e.target.value);
   if (erro) { info(erro); mostrar(); return; }
-  marcarSujo(true); mostrar();
+  marcarSujo(true); recalcular(); desenharTabs(); mostrar();
 });
 
 $("#conteudo").addEventListener("click", async (e) => {
@@ -240,6 +264,8 @@ $("#bPublicar").onclick = async () => {
   const ativos = motoristasAtivos(s);
   const semAcesso = s.motoristas.filter((m) => !est.chaves[m]);
   if (!ativos.length) return info("Nenhum motorista tem palavra-passe. Defina-as primeiro.");
+  const n = est.avisos.avisos.length;
+  if (n && !confirm(`Esta semana tem ${n} aviso(s). Publicar mesmo assim?`)) return;
   $("#estado").textContent = "A cifrar e publicar…";
   try {
     await guardar();
