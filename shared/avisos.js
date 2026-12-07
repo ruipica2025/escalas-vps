@@ -68,8 +68,8 @@
             const parte = si === 0 ? "ida" : (col.segmentos.length === 2 ? "volta" : "troço " + (si + 1));
             const pl = ds.matricula;
             if (pl) mat.push(Object.assign({ valor: pl, a: T[k0], b: T[k1], parte, cel: `${dia.idx}|${col.id}|${si}|p` }, base));
-            const nomeSeg = linha.multi ? ds.motorista : dc.motorista;
-            const celSeg = linha.multi ? `${dia.idx}|${col.id}|${si}|m` : `${dia.idx}|${col.id}|0|m`;
+            const nomeSeg = ds.motorista || dc.motorista;
+            const celSeg = `${dia.idx}|${col.id}|${si}|m`;
             // cortes: rendições e linhas em branco (pausa)
             const cortes = sdef.rendicoes.map((r) => [r.de, r.ate]);
             ds.paragens.forEach((p, k) => {

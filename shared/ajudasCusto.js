@@ -43,7 +43,7 @@
       col.segmentos.forEach((sdef, si) => {
         const ds = dc.segmentos[si];
         if (!ds) return;
-        const quem = linha.multi ? ds.motorista : dc.motorista;
+        const quem = ds.motorista || dc.motorista;
         const comHora = ds.paragens.filter((p) => p.hora);
         if (N(quem) === nomeN && comHora.length) itens.push({ linha: linha.codigo, paragens: ds.paragens });
         (sdef.rendicoes || []).forEach((r, ri) => {

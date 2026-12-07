@@ -62,7 +62,10 @@
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
         if (linha.linhaEmBrancoDepoisNome) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       } else {
-        R.push([`<td colspan="2"></td>`, celBus(ctx, linha, base + "|p", ds.matricula)]);
+        // Troço seguinte (ex.: volta) de uma linha não-multi: por omissão é o mesmo
+        // motorista da ida, mas pode escolher-se aqui um motorista diferente para
+        // este troço (fica guardado só neste segmento, sem mexer no da ida).
+        R.push([celNome(ctx, base + "|m", ds.motorista || dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
         if (sdef.linhaEmBrancoDepoisBus) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       }
       // rendições por paragem
@@ -139,7 +142,7 @@
         const dc = dia.colunas[col.id];
         col.segmentos.forEach((sdef, si) => {
           const ds = dc.segmentos[si];
-          const quem = linha.multi ? ds.motorista : dc.motorista;
+          const quem = ds.motorista || dc.motorista;
           const comHora = ds.paragens.filter((p) => p.hora);
           if (N(quem) === nome && comHora.length) itens.push({ linha, ds, paragens: ds.paragens, tipo: "" });
           sdef.rendicoes.forEach((r, ri) => {

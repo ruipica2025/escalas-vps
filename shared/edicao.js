@@ -11,7 +11,7 @@
     const linha = semana.linhas.find((l) => l.colunas.some((c) => c.id === col));
     const dc = semana.dias[+dia].colunas[col], ds = dc.segmentos[+seg];
     v = v || null;
-    if (campo === "m") { if (linha.multi) ds.motorista = v; else dc.motorista = v; }
+    if (campo === "m") { if (linha.multi || +seg > 0) ds.motorista = v; else dc.motorista = v; }
     else if (campo === "p") ds.matricula = v;
     else if (campo[0] === "r") { ds.rendicoes = ds.rendicoes || []; ds.rendicoes[+campo.slice(1)] = v; }
     else if (campo[0] === "n") { ds.paragens[+campo.slice(1)].nome = (v || "").trim(); }
