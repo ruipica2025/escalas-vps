@@ -24,9 +24,8 @@
   }
 
   // ---- células -------------------------------------------------------------
-  // ctx.editar: edição completa (Windows, inclui horas). ctx.editarMenus: só os menus
-  // (motorista/matrícula/rendição) são editáveis, as horas ficam só para ler — usado no
-  // modo admin da web (telemóvel), que não mexe nos horários.
+  // ctx.editar: edição completa (Windows). ctx.editarMenus: edição no modo admin da web
+  // (telemóvel) — menus (motorista/matrícula/rendição) e horas, tal como no Windows.
   function celNome(ctx, key, nome) {
     const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
     // Motorista por definir (nome só com "?"): destaca sempre a amarelo.
@@ -83,7 +82,7 @@
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
         const hk = `${base}|h${k}`;
-        const hora = ctx.editar && p.hora !== undefined && (p.nome || p.hora)
+        const hora = (ctx.editar || ctx.editarMenus) && p.hora !== undefined && (p.nome || p.hora)
           ? `<td class="hora"><input data-k="${hk}" value="${esc(p.hora)}" maxlength="5"></td>`
           : `<td class="hora">${esc(p.hora)}</td>`;
         R.push([`<td class="par">${esc(p.nome)}</td>`, lig, hora]);

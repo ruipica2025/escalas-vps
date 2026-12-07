@@ -132,8 +132,9 @@ function painelMatriculas() {
 function mostrar() {
   const m = $("#conteudo"), sc = m.scrollTop, sl = m.scrollLeft;
   if (est.tab.startsWith("L:")) {
-    // só os menus (motorista/matrícula/rendição) são editáveis — as horas ficam só para ler.
-    m.innerHTML = `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true, erros: est.avisos.celulasComErro }, est.tab.slice(2), "shared/img/")}</div>`;
+    const codigo = est.tab.slice(2);
+    m.innerHTML = `<div class="barra-linha"><button data-acao="novoServico" data-linha="${esc(codigo)}">+ Acrescentar serviço</button></div>`
+      + `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true, erros: est.avisos.celulasComErro }, codigo, "shared/img/")}</div>`;
   } else if (est.tab === "AV") m.innerHTML = painelAvisos();
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
@@ -207,6 +208,23 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "rem") {
     if (!confirm(`Remover ${n} da lista de motoristas e tirar-lhe o acesso?`)) return;
     s.motoristas = s.motoristas.filter((x) => x !== n); delete est.chaves[n]; marcarSujo(true); mostrar();
+  } else if (b.dataset.acao === "novoServico") {
+    const codigo = b.dataset.linha;
+    const linha = s.linhas.find((l) => l.codigo === codigo);
+    const opcoesModelo = linha.colunas.filter((c) => !c.vazia).map((c) => {
+      const dia0 = s.dias.find((d) => d.colunas[c.id]);
+      const dc = dia0 && dia0.colunas[c.id];
+      const p0 = dc && dc.segmentos[0] && dc.segmentos[0].paragens[0];
+      const rot = p0 ? `${p0.nome}${p0.hora ? " " + p0.hora : ""}` : c.id;
+      return `<option value="${esc(c.id)}">${esc(rot)}</option>`;
+    }).join("");
+    if (!opcoesModelo) return info("Esta linha ainda não tem nenhum serviço para copiar a estrutura (paragens).");
+    const novoId = await modal(`<h3>Acrescentar serviço à linha ${esc(codigo)}</h3>
+      <label>Copiar a estrutura (paragens) de</label><select id="sModelo">${opcoesModelo}</select>
+      <div class="nota">Cria um serviço novo com as mesmas paragens, mas motorista, matrícula e horas em branco para preencher em todos os dias.</div>`,
+      (c) => ED.criarServico(s, codigo, c.querySelector("#sModelo").value));
+    if (!novoId) return;
+    marcarSujo(true); recalcular(); mostrar();
   } else if (b.dataset.acao === "addmat") {
     const v = $("#novaMat").value.toUpperCase().trim().replace(/^(\d+)\s*-\s*/, "$1 - ");
     if (!v) return info("Escreva a matrícula no campo antes de carregar em Acrescentar.");

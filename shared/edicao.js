@@ -20,7 +20,39 @@
     }
     return null;
   }
-  const api = { aplicar };
+  /*
+   * Acrescenta um serviço (coluna) novo a uma linha, copiando a estrutura
+   * (paragens, nomes, ligações) de um serviço já existente na mesma linha —
+   * mas com motorista, matrícula, rendições e horas em branco para preencher.
+   * Devolve o id do novo serviço, ou null se a linha/modelo não existirem.
+   */
+  function criarServico(semana, codigoLinha, modeloColId) {
+    const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
+    if (!linha) return null;
+    const modelo = linha.colunas.find((c) => c.id === modeloColId);
+    if (!modelo) return null;
+    let n = linha.colunas.length, novoId;
+    do { n++; novoId = `${codigoLinha}-c${n}`; } while (linha.colunas.some((c) => c.id === novoId));
+    const novaCol = JSON.parse(JSON.stringify(modelo));
+    novaCol.id = novoId;
+    linha.colunas.push(novaCol);
+    const diaModelo = semana.dias.find((d) => d.colunas[modeloColId]) || semana.dias[0];
+    const dcModelo = (diaModelo && diaModelo.colunas[modeloColId]) || { segmentos: [] };
+    semana.dias.forEach((dia) => {
+      const dc = JSON.parse(JSON.stringify(dcModelo));
+      dc.motorista = null;
+      (dc.segmentos || []).forEach((ds) => {
+        ds.motorista = null;
+        ds.matricula = null;
+        ds.rendicoes = [];
+        (ds.paragens || []).forEach((p) => { p.hora = ""; });
+      });
+      dia.colunas[novoId] = dc;
+    });
+    return novoId;
+  }
+
+  const api = { aplicar, criarServico };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasEdicao = api;
 })(typeof window !== "undefined" ? window : globalThis);
