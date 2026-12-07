@@ -79,7 +79,10 @@
         R.push([celNome(ctx, base + "|m", ds.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
       } else if (si === 0) {
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
-        if (linha.linhaEmBrancoDepoisNome && col === linha.colunas[0]) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
+        // Só o serviço que parte às 11:05 tem 2º motorista — os outros serviços
+        // da mesma linha (ex.: 06:05, 16:30) nunca mostram isto.
+        const partidaOnzeECinco = ds.paragens[0] && ds.paragens[0].hora === "11:05";
+        if (linha.linhaEmBrancoDepoisNome && partidaOnzeECinco) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
         else if (linha.linhaEmBrancoDepoisNome) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       } else {
         // Troço seguinte (ex.: volta) de uma linha não-multi: por omissão é o mesmo
