@@ -81,11 +81,15 @@
           if ((ctx.editar || ctx.editarMenus) && rd.inicio) lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
+        const nk = `${base}|n${k}`;
+        const par = (ctx.editar || ctx.editarMenus) && (p.nome || p.hora)
+          ? `<td class="par"><input data-k="${nk}" value="${esc(p.nome)}"></td>`
+          : `<td class="par">${esc(p.nome)}</td>`;
         const hk = `${base}|h${k}`;
         const hora = (ctx.editar || ctx.editarMenus) && p.hora !== undefined && (p.nome || p.hora)
           ? `<td class="hora"><input data-k="${hk}" value="${esc(p.hora)}" maxlength="5"></td>`
           : `<td class="hora">${esc(p.hora)}</td>`;
-        R.push([`<td class="par">${esc(p.nome)}</td>`, lig, hora]);
+        R.push([par, lig, hora]);
       });
     });
     return R;
