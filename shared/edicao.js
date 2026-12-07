@@ -27,17 +27,29 @@
    * (paragens, nomes, ligações) de um serviço já existente na mesma linha —
    * mas com motorista, matrícula, rendições e horas em branco para preencher.
    * Devolve o id do novo serviço, ou null se a linha/modelo não existirem.
+   *
+   * Se colunaAlvoId for dado (o id de um espaço reservado em branco, "vazia"),
+   * o serviço novo fica nesse mesmo lugar (mesma posição, mesmo id) em vez de
+   * ser acrescentado no fim — ou seja, "ativa" esse espaço em branco.
    */
-  function criarServico(semana, codigoLinha, modeloColId) {
+  function criarServico(semana, codigoLinha, modeloColId, colunaAlvoId) {
     const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
     if (!linha) return null;
     const modelo = linha.colunas.find((c) => c.id === modeloColId);
     if (!modelo) return null;
-    let n = linha.colunas.length, novoId;
-    do { n++; novoId = `${codigoLinha}-c${n}`; } while (linha.colunas.some((c) => c.id === novoId));
+    let novoId, idx = -1;
+    if (colunaAlvoId) {
+      idx = linha.colunas.findIndex((c) => c.id === colunaAlvoId);
+      if (idx === -1) return null;
+      novoId = colunaAlvoId;
+    } else {
+      let n = linha.colunas.length;
+      do { n++; novoId = `${codigoLinha}-c${n}`; } while (linha.colunas.some((c) => c.id === novoId));
+    }
     const novaCol = JSON.parse(JSON.stringify(modelo));
     novaCol.id = novoId;
-    linha.colunas.push(novaCol);
+    if (idx === -1) linha.colunas.push(novaCol);
+    else linha.colunas[idx] = novaCol;
     const diaModelo = semana.dias.find((d) => d.colunas[modeloColId]) || semana.dias[0];
     const dcModelo = (diaModelo && diaModelo.colunas[modeloColId]) || { segmentos: [] };
     semana.dias.forEach((dia) => {

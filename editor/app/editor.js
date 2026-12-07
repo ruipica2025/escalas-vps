@@ -247,10 +247,14 @@ $("#conteudo").addEventListener("click", async (e) => {
       return `<option value="${esc(c.id)}">${esc(rot)}</option>`;
     }).join("");
     if (!opcoesModelo) return info("Esta linha ainda não tem nenhum serviço para copiar a estrutura (paragens).");
+    const vazias = linha.colunas.filter((c) => c.vazia);
+    const opcoesAlvo = `<option value="">Serviço novo, a seguir aos que já existem</option>`
+      + vazias.map((c) => `<option value="${esc(c.id)}">Preencher o espaço em branco reservado${vazias.length > 1 ? " (" + c.id + ")" : ""}</option>`).join("");
     const novoId = await modal(`<h3>Acrescentar serviço à linha ${esc(codigo)}</h3>
       <label>Copiar a estrutura (paragens) de</label><select id="sModelo">${opcoesModelo}</select>
+      ${vazias.length ? `<label>Onde fica o serviço novo</label><select id="sAlvo">${opcoesAlvo}</select>` : ""}
       <div class="nota">Cria um serviço novo com as mesmas paragens, mas motorista, matrícula e horas em branco para preencher em todos os dias.</div>`,
-      (c) => window.EscalasEdicao.criarServico(s, codigo, c.querySelector("#sModelo").value));
+      (c) => window.EscalasEdicao.criarServico(s, codigo, c.querySelector("#sModelo").value, c.querySelector("#sAlvo") ? c.querySelector("#sAlvo").value : null));
     if (!novoId) return;
     marcarSujo(); recalcular(); mostrar();
   } else if (b.dataset.acao === "addmat") {
