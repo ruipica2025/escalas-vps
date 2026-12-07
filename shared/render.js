@@ -42,6 +42,24 @@
     return `<td class="${cls}"${st}>${esc(pl)}</td>`;
   }
 
+  // Linha amarela logo abaixo do motorista principal, para um 2º motorista que só faz
+  // uma parte do serviço (ex.: leva o autocarro até Famalicão e entrega-o ao principal).
+  // Só aparece em linhas com linhaEmBrancoDepoisNome (ex.: igual ao mapa em papel).
+  function celRendicaoInicial(ctx, linha, col, si, sdef, ds, base) {
+    if (sdef.rendicoes && sdef.rendicoes.length) {
+      const ri = 0;
+      const nome = (ds.rendicoes || [])[ri];
+      const key = `${base}|r${ri}`;
+      const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
+      if (ctx.editar || ctx.editarMenus)
+        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`, `<td class="bus verde"></td>`];
+      return [`<td colspan="2" class="nome amarelo${err}">${esc(nome)}</td>`, `<td class="bus verde"></td>`];
+    }
+    if (ctx.editar || ctx.editarMenus)
+      return [`<td colspan="2" class="nome"><button type="button" class="btn-rend2" data-acao="novaRendicaoInicial" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}">+ 2º motorista</button></td>`, `<td></td>`];
+    return [`<td></td>`, `<td></td>`, `<td></td>`];
+  }
+
   // linhas de uma coluna num dia (lista de arrays de <td>)
   function linhasColuna(ctx, linha, col, dia) {
     const R = [];
@@ -60,7 +78,7 @@
         R.push([celNome(ctx, base + "|m", ds.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
       } else if (si === 0) {
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
-        if (linha.linhaEmBrancoDepoisNome) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
+        if (linha.linhaEmBrancoDepoisNome) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
       } else {
         // Troço seguinte (ex.: volta) de uma linha não-multi: por omissão é o mesmo
         // motorista da ida, mas pode escolher-se aqui um motorista diferente para

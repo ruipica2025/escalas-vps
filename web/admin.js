@@ -229,6 +229,20 @@ $("#conteudo").addEventListener("click", async (e) => {
       (c) => ED.criarServico(s, codigo, c.querySelector("#sModelo").value, c.querySelector("#sAlvo") ? c.querySelector("#sAlvo").value : null));
     if (!novoId) return;
     marcarSujo(true); recalcular(); mostrar();
+  } else if (b.dataset.acao === "novaRendicaoInicial") {
+    const codigo = b.dataset.linha, colId = b.dataset.col, seg = b.dataset.seg;
+    const linha = s.linhas.find((l) => l.codigo === codigo);
+    const col = linha.colunas.find((c) => c.id === colId);
+    const dia0 = s.dias.find((d) => d.colunas[colId]);
+    const paragens = (dia0 && dia0.colunas[colId].segmentos[+seg].paragens) || [];
+    const opcoesAte = paragens.map((p, k) => `<option value="${k}">${esc(p.nome)}${p.hora ? " " + esc(p.hora) : ""}</option>`).join("");
+    if (!opcoesAte) return info("Este serviço ainda não tem paragens definidas.");
+    const ok = await modal(`<h3>2º motorista na linha ${esc(codigo)}</h3>
+      <label>Este motorista leva o autocarro até</label><select id="sAte">${opcoesAte}</select>
+      <div class="nota">A partir daí, o autocarro fica a cargo do motorista principal. Esta escolha fica para todas as semanas desta linha.</div>`,
+      (c) => ED.ativarRendicao(s, codigo, colId, seg, c.querySelector("#sAte").value));
+    if (!ok) return;
+    marcarSujo(true); recalcular(); mostrar();
   } else if (b.dataset.acao === "addmat") {
     const v = $("#novaMat").value.toUpperCase().trim().replace(/^(\d+)\s*-\s*/, "$1 - ");
     if (!v) return info("Escreva a matrícula no campo antes de carregar em Acrescentar.");

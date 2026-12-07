@@ -66,7 +66,26 @@
     return novoId;
   }
 
-  const api = { aplicar, criarServico };
+  /*
+   * Cria a rendição inicial de um serviço (2º motorista que só faz uma parte do
+   * trajeto, ex.: até Famalicão, entregando depois o autocarro ao motorista
+   * principal). Fica na posição 0 das paragens até ao índice ateIdx (inclusive).
+   * Estrutural: aplica-se à linha toda, não só a este dia/semana.
+   * Devolve true se criou, false se já havia uma rendição aqui ou os dados não existem.
+   */
+  function ativarRendicao(semana, codigoLinha, colunaId, seg, ateIdx) {
+    const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
+    if (!linha) return false;
+    const col = linha.colunas.find((c) => c.id === colunaId);
+    if (!col) return false;
+    const sdef = col.segmentos[+seg];
+    if (!sdef) return false;
+    if (sdef.rendicoes && sdef.rendicoes.length) return false;
+    sdef.rendicoes = [{ de: 0, ate: +ateIdx, mostrarFim: false }];
+    return true;
+  }
+
+  const api = { aplicar, criarServico, ativarRendicao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasEdicao = api;
 })(typeof window !== "undefined" ? window : globalThis);
