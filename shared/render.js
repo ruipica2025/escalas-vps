@@ -44,20 +44,17 @@
 
   // Linha amarela logo abaixo do motorista principal, para um 2º motorista que só faz
   // uma parte do serviço (ex.: leva o autocarro até Famalicão e entrega-o ao principal).
-  // Só aparece em linhas com linhaEmBrancoDepoisNome (ex.: igual ao mapa em papel).
-  function celRendicaoInicial(ctx, linha, col, si, sdef, ds, base) {
-    if (sdef.rendicoes && sdef.rendicoes.length) {
-      const ri = 0;
-      const nome = (ds.rendicoes || [])[ri];
-      const key = `${base}|r${ri}`;
-      const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
-      if (ctx.editar || ctx.editarMenus)
-        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`, `<td class="bus verde"></td>`];
-      return [`<td colspan="2" class="nome amarelo${err}">${esc(nome)}</td>`, `<td class="bus verde"></td>`];
-    }
+  // Só aparece no(s) serviço(s) onde isto foi mesmo ativado (sdef.rendicoes já definido);
+  // a ativação em si faz-se à parte, no botão "+2º motorista" da barra da linha, para não
+  // aparecer em todos os serviços da linha — só no que precisa (ex.: só no das 11h05).
+  function celRendicaoInicial(ctx, sdef, ds, base) {
+    const ri = 0;
+    const nome = (ds.rendicoes || [])[ri];
+    const key = `${base}|r${ri}`;
+    const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
     if (ctx.editar || ctx.editarMenus)
-      return [`<td colspan="2" class="nome"><button type="button" class="btn-rend2" data-acao="novaRendicaoInicial" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}">+ 2º motorista</button></td>`, `<td></td>`];
-    return [`<td></td>`, `<td></td>`, `<td></td>`];
+      return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`, `<td class="bus verde"></td>`];
+    return [`<td colspan="2" class="nome amarelo${err}">${esc(nome)}</td>`, `<td class="bus verde"></td>`];
   }
 
   // linhas de uma coluna num dia (lista de arrays de <td>)
@@ -78,7 +75,8 @@
         R.push([celNome(ctx, base + "|m", ds.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
       } else if (si === 0) {
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
-        if (linha.linhaEmBrancoDepoisNome) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
+        if (sdef.rendicoes && sdef.rendicoes.length) R.push(celRendicaoInicial(ctx, sdef, ds, base));
+        else if (linha.linhaEmBrancoDepoisNome) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       } else {
         // Troço seguinte (ex.: volta) de uma linha não-multi: por omissão é o mesmo
         // motorista da ida, mas pode escolher-se aqui um motorista diferente para
@@ -184,7 +182,27 @@
     return h + `</div>`;
   }
 
-  const api = { folhaLinha, meuServico, rotuloDia, tituloSemana };
+  /*
+   * Serviços (colunas) de uma linha não-multi que ainda não têm 2º motorista
+   * ativado — para listar na barra da linha um botão "+2º motorista" por
+   * serviço, identificado pela 1ª paragem (ex.: "BARCELOS 06:05"), para que
+   * só fique ativado no serviço certo (ex.: só no das 11h05), não na linha toda.
+   */
+  function colunasSemRendicao(semana, codigo) {
+    const linha = semana.linhas.find((l) => l.codigo === codigo);
+    if (!linha || linha.multi) return [];
+    return linha.colunas
+      .filter((c) => !c.vazia && c.segmentos[0] && !(c.segmentos[0].rendicoes && c.segmentos[0].rendicoes.length))
+      .map((c) => {
+        const dia0 = semana.dias.find((d) => d.colunas[c.id]);
+        const dc = dia0 && dia0.colunas[c.id];
+        const p0 = dc && dc.segmentos[0] && dc.segmentos[0].paragens[0];
+        const rotulo = p0 && (p0.nome || p0.hora) ? `${p0.nome}${p0.hora ? " " + p0.hora : ""}`.trim() : c.id;
+        return { id: c.id, rotulo };
+      });
+  }
+
+  const api = { folhaLinha, meuServico, rotuloDia, tituloSemana, colunasSemRendicao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasRender = api;
 })(typeof window !== "undefined" ? window : globalThis);

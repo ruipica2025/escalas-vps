@@ -70,7 +70,10 @@ function mostrar() {
   const m = $("#conteudo"), sc = m.scrollTop, sl = m.scrollLeft;
   if (est.tab.startsWith("L:")) {
     const codigo = est.tab.slice(2);
-    m.innerHTML = `<div class="barra-linha"><button data-acao="novoServico" data-linha="${esc(codigo)}">+ Acrescentar serviço</button></div>`
+    const semServico = R.colunasSemRendicao(est.semana, codigo);
+    m.innerHTML = `<div class="barra-linha"><button data-acao="novoServico" data-linha="${esc(codigo)}">+ Acrescentar serviço</button>`
+      + semServico.map((c) => `<button type="button" class="btn-rend2" data-acao="novaRendicaoInicial" data-linha="${esc(codigo)}" data-col="${esc(c.id)}" data-seg="0">+2º motorista (${esc(c.rotulo)})</button>`).join("")
+      + `</div>`
       + R.folhaLinha({ semana: est.semana, editar: true, erros: est.avisos.celulasComErro }, codigo, "shared/img/");
   }
   else if (est.tab === "AV") m.innerHTML = painelAvisos();
