@@ -31,6 +31,17 @@ table.esc td.erro, table.esc td.erro select { background: #ff0000 !important; co
 table.esc select, table.esc input { width: 100%; border: none; background: transparent; font: inherit; font-weight: inherit; color: inherit; text-align: center; text-align-last: center; padding: 0; appearance: none; -webkit-appearance: none; cursor: pointer; }
 table.esc input { cursor: text; }
 table.esc select:focus, table.esc input:focus { outline: 2px solid #2e75b6; }
+/* Seta do dropdown de motorista, para ficar claro que é para tocar/escolher (não aparece na impressão). */
+table.esc td.nome select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M0 0l5 6 5-6z' fill='%23555'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  background-size: 8px 5px;
+  padding-right: 12px;
+}
+table.esc td.nome.amarelo select, table.esc select.amarelo {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M0 0l5 6 5-6z' fill='%23000'/></svg>");
+}
 
 /* O meu serviço (Android) */
 .meu { font-family: "Segoe UI", Roboto, Arial, sans-serif; padding: 12px; }
@@ -50,6 +61,7 @@ table.pars td.h { text-align: right; font-weight: 700; width: 56px; }
 @media print {
   .folha { page-break-after: always; padding: 0; }
   table.esc select, table.esc input { appearance: none; }
+  table.esc td.nome select { background-image: none; padding-right: 0; }
   table.esc tbody { page-break-inside: avoid; break-inside: avoid; }
   table.esc thead { display: table-header-group; }
 
