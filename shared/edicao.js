@@ -67,13 +67,14 @@
   }
 
   /*
-   * Cria a rendição inicial de um serviço (2º motorista que só faz uma parte do
+   * Cria a rendição inicial de um serviço (2º motorista que só faz parte do
    * trajeto, ex.: até Famalicão, entregando depois o autocarro ao motorista
-   * principal). Fica na posição 0 das paragens até ao índice ateIdx (inclusive).
+   * principal). Sem perguntas: ativa logo, cobrindo todo o troço por omissão
+   * (não é preciso dizer "até onde" — escolhe-se só o nome do motorista).
    * Estrutural: aplica-se à linha toda, não só a este dia/semana.
    * Devolve true se criou, false se já havia uma rendição aqui ou os dados não existem.
    */
-  function ativarRendicao(semana, codigoLinha, colunaId, seg, ateIdx) {
+  function ativarRendicao(semana, codigoLinha, colunaId, seg) {
     const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
     if (!linha) return false;
     const col = linha.colunas.find((c) => c.id === colunaId);
@@ -81,7 +82,10 @@
     const sdef = col.segmentos[+seg];
     if (!sdef) return false;
     if (sdef.rendicoes && sdef.rendicoes.length) return false;
-    sdef.rendicoes = [{ de: 0, ate: +ateIdx, mostrarFim: false }];
+    const dia0 = semana.dias.find((d) => d.colunas[colunaId]);
+    const ds0 = dia0 && dia0.colunas[colunaId].segmentos[+seg];
+    const ultimo = ds0 && ds0.paragens.length ? ds0.paragens.length - 1 : 0;
+    sdef.rendicoes = [{ de: 0, ate: ultimo, mostrarFim: false }];
     return true;
   }
 
