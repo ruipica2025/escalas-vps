@@ -212,6 +212,22 @@ ipcMain.handle("exportar:pdfs", async (_e, { pasta, paginas }) => {
   return resultados;
 });
 
+// ---------- Manutenção / Oficina: avarias reportadas pelos motoristas ----------
+ipcMain.handle("avarias:listar", async () => {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) throw new Error("Configure primeiro o endereço e o código de acesso (token) do servidor.");
+  const r = await servidorFetch("/api/admin/avarias");
+  if (!r) throw new Error("Não foi possível ligar ao servidor. Verifique o endereço, o token e a ligação à internet.");
+  return r;
+});
+ipcMain.handle("avarias:mudarEstado", async (_e, { id, estado }) => {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) throw new Error("Configure primeiro o endereço e o código de acesso (token) do servidor.");
+  const r = await servidorFetch(`/api/admin/avarias/${id}`, { method: "PUT", body: JSON.stringify({ estado }) });
+  if (!r) throw new Error("Não foi possível guardar o novo estado no servidor.");
+  return r;
+});
+
 // Devolve, por semana (inicio = "AAAA-MM-DD"), a data/hora da publicação mais recente
 // — para a app mostrar "Publicada em ..." em vez de só um ✔ sem data.
 ipcMain.handle("publicadas:listar", async () => {

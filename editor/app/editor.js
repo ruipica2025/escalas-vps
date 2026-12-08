@@ -491,6 +491,69 @@ api.aoPedirFecho(async () => {
 });
 $("#bCredito").onclick = () => info(`<h3>Escalas FlixBus</h3><p>Aplicação feita por <b>Ruipica Productions</b>.</p>`);
 
+// ---------------- ecrã inicial (Escalas / Manutenção-Oficina) ----------------
+function mostrarEcra(v) {
+  $("#vMenu").hidden = v !== "menu";
+  $("#vEscalas").hidden = v !== "escalas";
+  $("#vOficina").hidden = v !== "oficina";
+}
+$("#bIrEscalas").onclick = () => mostrarEcra("escalas");
+$("#bVoltarMenu1").onclick = () => mostrarEcra("menu");
+$("#bVoltarMenu2").onclick = () => mostrarEcra("menu");
+$("#bIrOficina").onclick = () => { mostrarEcra("oficina"); carregarOficina(); };
+$("#bAtualizarOficina").onclick = () => carregarOficina();
+
+// ---------------- Manutenção / Oficina: avarias reportadas pelos motoristas ----------------
+const TIPOS_AVARIA = ["carroçaria", "elétrico", "mecânico"];
+est.avarias = null; est.ofiFiltroTipo = ""; est.ofiFiltroEstado = "";
+async function carregarOficina() {
+  const m = $("#conteudoOficina");
+  m.innerHTML = `<div class="painel"><p class="nota">A carregar…</p></div>`;
+  try {
+    est.avarias = await api.listarAvarias();
+  } catch (e) {
+    m.innerHTML = `<div class="painel"><p class="erro-msg" style="color:#c00">${esc(e.message)}</p></div>`;
+    return;
+  }
+  mostrarOficina();
+}
+function mostrarOficina() {
+  const lista = (est.avarias || []).filter((a) =>
+    (!est.ofiFiltroTipo || a.tipo === est.ofiFiltroTipo) && (!est.ofiFiltroEstado || a.estado === est.ofiFiltroEstado));
+  let h = `<div class="painel"><h2>Avarias reportadas pelos motoristas</h2>
+    <div class="campo">
+      <select id="ofiFiltroTipo"><option value="">Todos os tipos</option>
+        ${TIPOS_AVARIA.map((t) => `<option value="${t}" ${est.ofiFiltroTipo === t ? "selected" : ""}>${t}</option>`).join("")}
+      </select>
+      <select id="ofiFiltroEstado"><option value="">Todos os estados</option>
+        ${["novo", "em curso", "resolvido"].map((s) => `<option value="${s}" ${est.ofiFiltroEstado === s ? "selected" : ""}>${s}</option>`).join("")}
+      </select>
+    </div>
+    <table class="lista"><tr><th>Data</th><th>Motorista</th><th>Tipo</th><th>Matrícula</th><th>Descrição</th><th>Estado</th></tr>`;
+  if (!lista.length) h += `<tr><td colspan="6" class="nota">Sem avarias para mostrar.</td></tr>`;
+  h += lista.map((a) => `<tr><td>${esc(dataHora(a.data))}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td><td>${esc(a.descricao)}</td>
+    <td><select data-id="${esc(a.id)}">
+      <option value="novo" ${a.estado === "novo" ? "selected" : ""}>Novo</option>
+      <option value="em curso" ${a.estado === "em curso" ? "selected" : ""}>Em curso</option>
+      <option value="resolvido" ${a.estado === "resolvido" ? "selected" : ""}>Resolvido</option>
+    </select></td></tr>`).join("");
+  $("#conteudoOficina").innerHTML = h + "</table></div>";
+}
+$("#conteudoOficina").addEventListener("change", async (e) => {
+  if (e.target.id === "ofiFiltroTipo") { est.ofiFiltroTipo = e.target.value; mostrarOficina(); return; }
+  if (e.target.id === "ofiFiltroEstado") { est.ofiFiltroEstado = e.target.value; mostrarOficina(); return; }
+  const id = e.target.dataset && e.target.dataset.id;
+  if (!id) return;
+  try {
+    await api.mudarEstadoAvaria(id, e.target.value);
+    const a = est.avarias.find((x) => x.id === id);
+    if (a) a.estado = e.target.value;
+  } catch (err) {
+    info(err.message);
+    mostrarOficina();
+  }
+});
+
 // ---------------- arranque ----------------
 (async function () {
   est.cfg = await api.cfgGet();

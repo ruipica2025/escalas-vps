@@ -8,19 +8,42 @@
 <link rel="stylesheet" href="editor.css">
 </head>
 <body>
-<header>
-  <div class="marca"><img src="shared/img/flixbus.png" alt=""><span>Escalas</span></div>
-  <label>Semana <select id="semanas"></select></label>
-  <button id="bNova" title="Cria a semana seguinte a partir desta">Nova semana</button>
-  <button id="bAtualizar" title="Vai buscar de novo esta semana e os motoristas ao servidor (útil depois de alterar algo na página de admin na web)">Atualizar do servidor</button>
-  <button id="bGuardar" class="pri">Guardar</button>
-  <button id="bPublicar" class="pub">Publicar para os motoristas</button>
-  <button id="bExportarPdfs" title="Guarda um PDF por linha da semana atual, numa pasta à escolha">Exportar PDFs (todas as linhas)</button>
-  <span id="estado"></span>
-  <button id="bCredito" class="credito-btn" title="Sobre esta aplicação">Ruipica Productions</button>
-</header>
-<nav id="tabs"></nav>
-<main id="conteudo"></main>
+<section id="vMenu">
+  <div class="menu-inicial">
+    <div class="marca"><img src="shared/img/flixbus.png" alt=""><span>GO On Bus</span></div>
+    <div class="tiles">
+      <button id="bIrEscalas" class="tile">🚌<span>Escalas</span></button>
+      <button id="bIrOficina" class="tile">🔧<span>Manutenção / Oficina</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="vEscalas" hidden>
+  <header>
+    <button id="bVoltarMenu1" class="voltar" title="Voltar ao início">← Início</button>
+    <div class="marca"><img src="shared/img/flixbus.png" alt=""><span>Escalas</span></div>
+    <label>Semana <select id="semanas"></select></label>
+    <button id="bNova" title="Cria a semana seguinte a partir desta">Nova semana</button>
+    <button id="bAtualizar" title="Vai buscar de novo esta semana e os motoristas ao servidor (útil depois de alterar algo na página de admin na web)">Atualizar do servidor</button>
+    <button id="bGuardar" class="pri">Guardar</button>
+    <button id="bPublicar" class="pub">Publicar para os motoristas</button>
+    <button id="bExportarPdfs" title="Guarda um PDF por linha da semana atual, numa pasta à escolha">Exportar PDFs (todas as linhas)</button>
+    <span id="estado"></span>
+    <button id="bCredito" class="credito-btn" title="Sobre esta aplicação">Ruipica Productions</button>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="conteudo"></main>
+</section>
+
+<section id="vOficina" hidden>
+  <header>
+    <button id="bVoltarMenu2" class="voltar" title="Voltar ao início">← Início</button>
+    <div class="marca"><span>Manutenção / Oficina</span></div>
+    <button id="bAtualizarOficina" title="Vai buscar de novo a lista de avarias ao servidor">Atualizar</button>
+  </header>
+  <main id="conteudoOficina"></main>
+</section>
+
 <div id="modal" class="modal" hidden><div class="caixa"><div id="mCorpo"></div><div class="botoes"><button id="mCancelar">Cancelar</button><button id="mOk" class="pri">OK</button></div></div></div>
 <script src="shared/crypto.js"></script>
 <script src="shared/avisos.js"></script>
