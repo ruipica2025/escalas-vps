@@ -69,8 +69,11 @@
   /*
    * Cria a rendição inicial de um serviço (2º motorista que só faz parte do
    * trajeto, ex.: até Famalicão, entregando depois o autocarro ao motorista
-   * principal). Sem perguntas: ativa logo, cobrindo todo o troço por omissão
-   * (não é preciso dizer "até onde" — escolhe-se só o nome do motorista).
+   * principal). Sem perguntas: ativa logo, escolhendo-se só o nome do
+   * motorista. Por omissão cobre só o 1º troço (até à primeira pausa/espaço
+   * em branco do serviço, ex.: até Famalicão) e não o serviço inteiro — senão
+   * o sistema achava que esse motorista estava ocupado o dia todo e dava
+   * conflitos a mais com outras linhas dele à tarde.
    * Estrutural: aplica-se à linha toda, não só a este dia/semana.
    * Devolve true se criou, false se já havia uma rendição aqui ou os dados não existem.
    */
@@ -84,8 +87,11 @@
     if (sdef.rendicoes && sdef.rendicoes.length) return false;
     const dia0 = semana.dias.find((d) => d.colunas[colunaId]);
     const ds0 = dia0 && dia0.colunas[colunaId].segmentos[+seg];
-    const ultimo = ds0 && ds0.paragens.length ? ds0.paragens.length - 1 : 0;
-    sdef.rendicoes = [{ de: 0, ate: ultimo, mostrarFim: false }];
+    const paragens = (ds0 && ds0.paragens) || [];
+    const ultimo = paragens.length ? paragens.length - 1 : 0;
+    const espaco = paragens.findIndex((p) => !p.nome && !p.lig && !p.hora);
+    const ate = espaco > 0 ? espaco - 1 : ultimo;
+    sdef.rendicoes = [{ de: 0, ate, mostrarFim: false }];
     return true;
   }
 
