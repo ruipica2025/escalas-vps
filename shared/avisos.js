@@ -70,14 +70,8 @@
             if (pl) mat.push(Object.assign({ valor: pl, a: T[k0], b: T[k1], parte, cel: `${dia.idx}|${col.id}|${si}|p` }, base));
             const nomeSeg = ds.motorista || dc.motorista;
             const celSeg = `${dia.idx}|${col.id}|${si}|m`;
-            // 1ª pausa/espaço em branco do serviço (fim do 1º troço) — uma rendição
-            // nunca deve ultrapassá-la, mesmo que os dados gravados digam que sim
-            // (ex.: rendições antigas criadas a cobrir o serviço inteiro): corrige-se
-            // aqui sempre, sem ser preciso voltar a ativar a rendição.
-            const primeiraPausa = ds.paragens.findIndex(ehEspaco);
-            const semPausa = (ate) => (primeiraPausa > 0 && ate >= primeiraPausa ? primeiraPausa - 1 : ate);
             // cortes: rendições e linhas em branco (pausa)
-            const cortes = sdef.rendicoes.map((r) => [r.de, semPausa(r.ate)]);
+            const cortes = sdef.rendicoes.map((r) => [r.de, r.ate]);
             ds.paragens.forEach((p, k) => {
               if (ehEspaco(p)) {
                 const antes = comHora.filter((x) => x < k), depois = comHora.filter((x) => x > k);
@@ -92,9 +86,8 @@
             if (nomeSeg) pecas.forEach(([x, y]) => { if (T[x] != null && T[y] != null) mot.push(Object.assign({ valor: nomeSeg, a: T[x], b: T[y], cel: celSeg, rend: false }, base)); });
             sdef.rendicoes.forEach((r, ri) => {
               const nm = (ds.rendicoes || [])[ri];
-              const ate = semPausa(r.ate);
-              if (nm && T[r.de] != null && T[ate] != null)
-                mot.push(Object.assign({ valor: nm, a: T[r.de], b: T[ate], cel: `${dia.idx}|${col.id}|${si}|r${ri}`, rend: true }, base, { servico: servico + " (rendição)" }));
+              if (nm && T[r.de] != null && T[r.ate] != null)
+                mot.push(Object.assign({ valor: nm, a: T[r.de], b: T[r.ate], cel: `${dia.idx}|${col.id}|${si}|r${ri}`, rend: true }, base, { servico: servico + " (rendição)" }));
             });
           });
         });
