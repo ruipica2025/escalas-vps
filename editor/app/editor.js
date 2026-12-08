@@ -261,6 +261,11 @@ $("#conteudo").addEventListener("click", async (e) => {
     const codigo = b.dataset.linha, colId = b.dataset.col, seg = b.dataset.seg;
     if (!window.EscalasEdicao.ativarRendicao(s, codigo, colId, seg)) return;
     marcarSujo(); recalcular(); mostrar();
+  } else if (b.dataset.acao === "removerRendicao") {
+    const codigo = b.dataset.linha, colId = b.dataset.col, seg = b.dataset.seg, ri = b.dataset.ri;
+    if (!confirm("Remover este 2º motorista (todos os dias desta semana)?")) return;
+    if (!window.EscalasEdicao.removerRendicao(s, codigo, colId, seg, ri)) return;
+    marcarSujo(); recalcular(); mostrar();
   } else if (b.dataset.acao === "addmat") {
     const v = $("#novaMat").value.toUpperCase().trim().replace(/^(\d+)\s*-\s*/, "$1 - ");
     if (!v) return info("Escreva a matrícula no campo antes de carregar em Acrescentar.");

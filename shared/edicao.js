@@ -89,7 +89,29 @@
     return true;
   }
 
-  const api = { aplicar, criarServico, ativarRendicao };
+  /*
+   * Remove uma rendição (2º motorista) de um serviço, incluindo os nomes já
+   * escolhidos em todos os dias da semana — estrutural, tira-a da linha toda,
+   * não só deste dia. Devolve true se removeu, false se não havia nada para
+   * remover (índice inválido).
+   */
+  function removerRendicao(semana, codigoLinha, colunaId, seg, ri) {
+    const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
+    if (!linha) return false;
+    const col = linha.colunas.find((c) => c.id === colunaId);
+    if (!col) return false;
+    const sdef = col.segmentos[+seg];
+    if (!sdef || !sdef.rendicoes || !sdef.rendicoes[+ri]) return false;
+    sdef.rendicoes.splice(+ri, 1);
+    semana.dias.forEach((dia) => {
+      const dc = dia.colunas[colunaId];
+      const ds = dc && dc.segmentos[+seg];
+      if (ds && ds.rendicoes) ds.rendicoes.splice(+ri, 1);
+    });
+    return true;
+  }
+
+  const api = { aplicar, criarServico, ativarRendicao, removerRendicao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasEdicao = api;
 })(typeof window !== "undefined" ? window : globalThis);

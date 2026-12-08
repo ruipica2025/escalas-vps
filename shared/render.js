@@ -44,8 +44,8 @@
 
   // Linha amarela logo abaixo do motorista principal, para um 2º motorista que só faz
   // uma parte do serviço (ex.: leva o autocarro até Famalicão e entrega-o ao principal).
-  // Só aparece no 1º serviço da linha (ex.: 1044 das 06:05), igual ao mapa em papel —
-  // os outros serviços da mesma linha (ex.: 1044 das 11:05, das 16:30) nunca o têm.
+  // Só aparece no serviço que parte às 11:05 (ver linhasColuna) — os outros serviços
+  // da mesma linha (ex.: 06:05, 16:30) nunca o têm.
   function celRendicaoInicial(ctx, linha, col, si, sdef, ds, base) {
     if (sdef.rendicoes && sdef.rendicoes.length) {
       const ri = 0;
@@ -53,7 +53,7 @@
       const key = `${base}|r${ri}`;
       const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
       if (ctx.editar || ctx.editarMenus)
-        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`, `<td class="bus verde"></td>`];
+        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select><button type="button" class="x-rend" title="Remover este 2º motorista (todos os dias)" data-acao="removerRendicao" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}" data-ri="${ri}">×</button></td>`, `<td class="bus verde"></td>`];
       return [`<td colspan="2" class="nome amarelo${err}">${esc(nome)}</td>`, `<td class="bus verde"></td>`];
     }
     if (ctx.editar || ctx.editarMenus)
@@ -75,14 +75,15 @@
     col.segmentos.forEach((sdef, si) => {
       const ds = dc.segmentos[si];
       const base = `${dia.idx}|${col.id}|${si}`;
+      // Só o serviço que parte às 11:05 tem 2º motorista (linha amarela) — os
+      // outros serviços da mesma linha (ex.: 06:05, 16:30) nunca mostram isto.
+      const partidaOnzeECinco = si === 0 && ds.paragens[0] && ds.paragens[0].hora === "11:05";
+      const comCelInicial = linha.linhaEmBrancoDepoisNome && partidaOnzeECinco;
       if (linha.multi) {
         R.push([celNome(ctx, base + "|m", ds.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
       } else if (si === 0) {
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
-        // Só o serviço que parte às 11:05 tem 2º motorista — os outros serviços
-        // da mesma linha (ex.: 06:05, 16:30) nunca mostram isto.
-        const partidaOnzeECinco = ds.paragens[0] && ds.paragens[0].hora === "11:05";
-        if (linha.linhaEmBrancoDepoisNome && partidaOnzeECinco) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
+        if (comCelInicial) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
         else if (linha.linhaEmBrancoDepoisNome) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       } else {
         // Troço seguinte (ex.: volta) de uma linha não-multi: por omissão é o mesmo
@@ -91,9 +92,11 @@
         R.push([celNome(ctx, base + "|m", ds.motorista || dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
         if (sdef.linhaEmBrancoDepoisBus) R.push([`<td></td>`, `<td></td>`, `<td></td>`]);
       }
-      // rendições por paragem
+      // rendições por paragem (a ri=0 já aparece na linha amarela acima, quando
+      // é o caso — não mostrar aqui outra vez, para não duplicar o mesmo nome)
       const rendAt = {};
       sdef.rendicoes.forEach((r, ri) => {
+        if (comCelInicial && ri === 0) return;
         rendAt[r.de] = { ri, inicio: true };
         if (r.mostrarFim) rendAt[r.ate] = { ri, inicio: false };
       });
@@ -104,7 +107,8 @@
           const nome = (ds.rendicoes || [])[rd.ri];
           const key = `${base}|r${rd.ri}`;
           const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
-          if ((ctx.editar || ctx.editarMenus) && rd.inicio) lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
+          if ((ctx.editar || ctx.editarMenus) && rd.inicio)
+            lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select><button type="button" class="x-rend" title="Remover este 2º motorista (todos os dias)" data-acao="removerRendicao" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}" data-ri="${rd.ri}">×</button></td>`;
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
         const nk = `${base}|n${k}`;
