@@ -56,7 +56,7 @@ function desenharTabs() {
   // Sem semana aberta (ex.: PC novo, sem nenhuma escala local ainda), mostra só
   // "Definições" — é preciso para configurar o servidor antes de haver dados.
   const t = s ? s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]) : [];
-  if (s) t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  if (s) t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
   t.push(["DEF", "Definições"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
@@ -78,6 +78,7 @@ function mostrar() {
   else if (est.tab === "DESCANSOS") m.innerHTML = painelDescansos();
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
+  else if (est.tab === "MATLIVRE") m.innerHTML = painelMatriculasLivres();
   else if (est.tab === "DEF") m.innerHTML = painelDefinicoes();
   m.scrollTop = sc; m.scrollLeft = sl;
 }
@@ -345,6 +346,17 @@ function painelMatriculas() {
     <button data-acao="remmat" data-n="${esc(pl)}">Remover</button></td></tr>`;
   });
   return h + "</table></div>";
+}
+function painelMatriculasLivres() {
+  const s = est.semana;
+  const usadas = AV.matriculasUsadas(s);
+  const livres = s.matriculas.filter((pl) => !usadas.has(pl));
+  let h = `<div class="painel"><h2>Matrículas não utilizadas</h2>
+  <p class="nota">Matrículas da lista que esta semana não estão atribuídas a nenhum serviço, em nenhuma linha nem dia — candidatas a emprestar/usar noutro sítio.</p>`;
+  h += livres.length
+    ? `<table class="lista"><tr><th>Matrícula</th></tr>${livres.map((pl) => `<tr><td>${esc(pl)}</td></tr>`).join("")}</table>`
+    : `<div class="ok-msg">✔ Todas as matrículas da lista estão a ser usadas nesta semana.</div>`;
+  return h + "</div>";
 }
 $("#conteudo").addEventListener("input", (e) => {
   const d = e.target.dataset;

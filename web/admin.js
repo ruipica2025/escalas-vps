@@ -88,7 +88,7 @@ async function abrirSemana(nome) {
 function desenharTabs() {
   const s = est.semana, n = est.avisos.avisos.length;
   const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
-  t.push(["AV", `Avisos (${n})`], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
     if (k === "AV") cls += n ? " av" : " av ok";
@@ -123,11 +123,72 @@ function painelMotoristas() {
 }
 function painelMatriculas() {
   const s = est.semana;
-  return `<div class="painel"><h2>Matrículas</h2>
-    <div class="linha-add"><input id="novaMat" placeholder="Ex.: 12-AB-34"><button data-acao="addmat">Acrescentar</button></div>
-    <table class="lista"><tr><th>Matrícula</th><th></th></tr>
-    ${s.matriculas.map((m) => `<tr><td>${esc(m)}</td><td><button data-acao="remmat" data-n="${esc(m)}">Remover</button></td></tr>`).join("")}
-    </table></div>`;
+  let h = `<div class="painel"><h2>Matrículas</h2><p class="nota">A cor de cada matrícula pode ser diferente em cada linha, como nas folhas. Mude a cor do fundo e da letra por linha.</p>
+  <div class="linha-add"><input id="novaMat" placeholder="Ex.: 47 - AB-12-CD"><button data-acao="addmat">Acrescentar</button></div>
+  <div class="folha-scroll"><table class="lista"><tr><th>Matrícula</th>${s.linhas.map((l) => `<th>${l.codigo}</th>`).join("")}<th></th></tr>`;
+  s.matriculas.forEach((pl) => {
+    h += `<tr><td><b>${esc(pl)}</b></td>`;
+    s.linhas.forEach((l) => {
+      const c = l.cores[pl] || ["9BC2E6", "000000"];
+      h += `<td><input type="color" class="cor" data-cor="${l.codigo}|${esc(pl)}|0" value="#${c[0]}" title="Fundo"><input type="color" class="cor" data-cor="${l.codigo}|${esc(pl)}|1" value="#${c[1]}" title="Letra"></td>`;
+    });
+    h += `<td><button data-acao="igualarcores" data-n="${esc(pl)}" data-linha="${esc(s.linhas[0].codigo)}" title="Usa a cor da primeira linha (${esc(s.linhas[0].codigo)}) em todas as outras">Igualar cor em todas as linhas</button>
+    <button data-acao="remmat" data-n="${esc(pl)}">Remover</button></td></tr>`;
+  });
+  return h + "</table></div></div>";
+}
+function painelMatriculasLivres() {
+  const s = est.semana;
+  const usadas = AV.matriculasUsadas(s);
+  const livres = s.matriculas.filter((pl) => !usadas.has(pl));
+  let h = `<div class="painel"><h2>Matrículas não utilizadas</h2>
+  <p class="nota">Matrículas da lista que esta semana não estão atribuídas a nenhum serviço, em nenhuma linha nem dia — candidatas a emprestar/usar noutro sítio.</p>`;
+  h += livres.length
+    ? `<table class="lista"><tr><th>Matrícula</th></tr>${livres.map((pl) => `<tr><td>${esc(pl)}</td></tr>`).join("")}</table>`
+    : `<div class="ok-msg">✔ Todas as matrículas da lista estão a ser usadas nesta semana.</div>`;
+  return h + "</div>";
+}
+function painelFolgas() {
+  const s = est.semana;
+  const rel = AV.relatorioSemanal(s);
+  const DIAS = [0, 1, 2, 3, 4, 5, 6].map((i) => AV.rotuloDia(s.inicio, i));
+  let h = `<div class="painel" style="max-width:1400px"><h2>Folgas e dias de trabalho</h2>
+  <div class="folha-scroll"><table class="lista"><tr><th>Motorista</th>${DIAS.map((d) => `<th>${d}</th>`).join("")}
+  <th>Dias trab.</th><th>Dias folga</th></tr>`;
+  rel.motoristas.forEach((m) => {
+    h += `<tr><td><b>${esc(m.nome)}</b></td>`;
+    m.dias.forEach((d) => { h += d.trabalhou ? `<td>trab.</td>` : `<td class="rel-folga">folga</td>`; });
+    h += `<td>${m.totais.diasTrabalho}</td><td>${m.totais.diasFolga}</td></tr>`;
+  });
+  return h + "</table></div></div>";
+}
+function painelDescansos() {
+  const s = est.semana;
+  const rel = AV.relatorioSemanal(s);
+  const rMin = s.limites.repousoMinH ?? 9;
+  const DIAS = [0, 1, 2, 3, 4, 5, 6].map((i) => AV.rotuloDia(s.inicio, i));
+  const semanasCivis = rel.semanasCivis || [];
+  const rotuloSemanaCivil = (iso) => { const d = new Date(iso + "T12:00:00"); return "seg " + d.getDate() + "/" + (d.getMonth() + 1); };
+  let h = `<div class="painel" style="max-width:1400px"><h2>Descansos noturnos</h2>
+  <p class="nota"><b>Insuficiente</b>: menos de ${rMin}h · <b>reduzido</b>: entre ${rMin}h e 11h (sem divisão), no máximo 3 vezes por semana civil, segundo a lei · <b>normal</b>: 11h ou mais (inclui descanso dividido 3h+9h ou mais, que conta sempre como normal).
+  A semana civil para este limite conta de 00h00 de segunda-feira a 24h00 de domingo — não é a semana da escala. O 1º dia mostrado fica sem classificação, por depender do dia anterior (fora desta escala).</p>
+  <div class="folha-scroll"><table class="lista"><tr><th>Motorista</th>${DIAS.map((d) => `<th>${d}</th>`).join("")}
+  ${semanasCivis.map((sk) => `<th>Reduzidos<br><span class="nota">${rotuloSemanaCivil(sk)}</span></th>`).join("")}</tr>`;
+  rel.motoristas.forEach((m) => {
+    h += `<tr><td><b>${esc(m.nome)}</b></td>`;
+    m.dias.forEach((d) => {
+      if (!d.repousoTipo) { h += `<td>—</td>`; return; }
+      const cls = d.repousoTipo === "normal" ? "rel-ok" : d.repousoTipo === "reduzido" ? "rel-reduzido" : "rel-insuf";
+      const rotulo = d.repousoTipo === "normal" ? "normal" : d.repousoTipo === "reduzido" ? "reduzido" : "insuf.";
+      h += `<td class="${cls}">${rotulo}<br>${AV.fmt(d.repousoMin)}</td>`;
+    });
+    m.porSemanaCivil.forEach((sc) => {
+      const marcar = sc.insuficientesCount ? "rel-insuf" : sc.reduzidosCount > 3 ? "rel-insuf" : sc.reduzidosCount ? "rel-reduzido" : "";
+      h += `<td class="${marcar}">${sc.reduzidosCount}${sc.reduzidosCount > 3 ? " ⚠" : ""}${sc.insuficientesCount ? ` · ${sc.insuficientesCount} insuf. ⚠` : ""}</td>`;
+    });
+    h += `</tr>`;
+  });
+  return h + "</table></div></div>";
 }
 function mostrar() {
   const m = $("#conteudo"), sc = m.scrollTop, sl = m.scrollLeft;
@@ -136,8 +197,11 @@ function mostrar() {
     m.innerHTML = `<div class="barra-linha"><button data-acao="novoServico" data-linha="${esc(codigo)}">+ Acrescentar serviço</button></div>`
       + `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true, erros: est.avisos.celulasComErro }, codigo, "shared/img/")}</div>`;
   } else if (est.tab === "AV") m.innerHTML = painelAvisos();
+  else if (est.tab === "FOLGAS") m.innerHTML = painelFolgas();
+  else if (est.tab === "DESCANSOS") m.innerHTML = painelDescansos();
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
+  else if (est.tab === "MATLIVRE") m.innerHTML = painelMatriculasLivres();
   m.scrollTop = sc; m.scrollLeft = sl;
 }
 
@@ -243,6 +307,18 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "remmat") {
     if (!confirm(`Remover a matrícula ${n} da lista?`)) return;
     s.matriculas = s.matriculas.filter((x) => x !== n); marcarSujo(true); mostrar();
+  } else if (b.dataset.acao === "igualarcores") {
+    const codOrigem = b.dataset.linha;
+    const origem = s.linhas.find((l) => l.codigo === codOrigem).cores[n] || ["9BC2E6", "000000"];
+    s.linhas.forEach((l) => { l.cores[n] = [...origem]; });
+    marcarSujo(true); mostrar();
+  }
+});
+$("#conteudo").addEventListener("input", (e) => {
+  const d = e.target.dataset;
+  if (d.cor) {
+    const [cod, pl, i] = d.cor.split("|"); const l = est.semana.linhas.find((x) => x.codigo === cod);
+    l.cores[pl] = l.cores[pl] || ["9BC2E6", "000000"]; l.cores[pl][+i] = e.target.value.slice(1).toUpperCase(); marcarSujo(true);
   }
 });
 
@@ -306,6 +382,8 @@ $("#bPublicar").onclick = async () => {
     $("#estado").textContent = est.sujo ? "Alterações por guardar" : "";
   }
 };
+
+$("#bCredito").onclick = () => info(`<h3>Escalas FlixBus</h3><p>Aplicação feita por <b>Ruipica Productions</b>.</p>`);
 
 // ---------------- arranque ----------------
 (async () => {

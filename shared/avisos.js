@@ -113,6 +113,25 @@
   }
   function cap(s) { return String(s || "").toLowerCase().replace(/(^|[\s(])\S/g, (c) => c.toUpperCase()); }
 
+  /** Conjunto (Set) das matrículas usadas nalgum serviço/dia desta semana. */
+  function matriculasUsadas(semana) {
+    const usadas = new Set();
+    semana.linhas.forEach((linha) => {
+      linha.colunas.forEach((col) => {
+        if (col.vazia) return;
+        semana.dias.forEach((dia) => {
+          const dc = dia.colunas[col.id];
+          if (!dc) return;
+          col.segmentos.forEach((_sdef, si) => {
+            const ds = dc.segmentos[si];
+            if (ds && ds.matricula) usadas.add(ds.matricula);
+          });
+        });
+      });
+    });
+    return usadas;
+  }
+
   // Dia de trabalho anterior de um motorista, saltando folgas (dias sem nenhum
   // serviço) — o descanso conta-se desde o fim desse dia, mesmo que haja 1 ou
   // mais dias de folga pelo meio, e não só quando o dia mesmo antes foi trabalhado.
@@ -248,7 +267,7 @@
     return { motoristas, semanasCivis: ordemSemanasCivis };
   }
 
-  const api = { calcular, relatorioSemanal, rotuloDia, hm, fmt, hora };
+  const api = { calcular, relatorioSemanal, rotuloDia, hm, fmt, hora, matriculasUsadas };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasAvisos = api;
 })(typeof window !== "undefined" ? window : globalThis);
