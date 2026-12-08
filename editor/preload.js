@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("api", {
   exportarPdfs: (args) => ipcRenderer.invoke("exportar:pdfs", args),
   listarPublicadas: () => ipcRenderer.invoke("publicadas:listar"),
   definirSenhaWeb: (senha) => ipcRenderer.invoke("senha-web:definir", senha),
+  getVersao: () => ipcRenderer.invoke("app:versao"),
   listarAvarias: () => ipcRenderer.invoke("avarias:listar"),
   mudarEstadoAvaria: (id, estado) => ipcRenderer.invoke("avarias:mudarEstado", { id, estado }),
   fechar: () => ipcRenderer.invoke("fechar"),

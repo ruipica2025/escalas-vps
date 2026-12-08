@@ -556,6 +556,7 @@ $("#conteudoOficina").addEventListener("change", async (e) => {
 
 // ---------------- arranque ----------------
 (async function () {
+  try { $("#versaoApp").textContent = "v" + await api.getVersao(); } catch { /* ignora */ }
   est.cfg = await api.cfgGet();
   est.chaves = await api.chavesGet();
   const lst = await carregarLista();

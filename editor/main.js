@@ -35,7 +35,7 @@ function primeiraVez() {
 
 function criarJanela() {
   const w = new BrowserWindow({
-    width: 1500, height: 950, title: "Escalas FlixBus (VPS)",
+    width: 1500, height: 950, title: `Escalas FlixBus (VPS) — v${app.getVersion()}`,
     icon: path.join(__dirname, "app", "icone.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -48,6 +48,8 @@ function criarJanela() {
   });
   ipcMain.removeHandler("fechar");
   ipcMain.handle("fechar", () => { w.__podeFechar = true; w.close(); });
+  ipcMain.removeHandler("app:versao");
+  ipcMain.handle("app:versao", () => app.getVersion());
 }
 
 app.whenReady().then(() => { primeiraVez(); criarJanela(); });
