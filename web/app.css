@@ -44,26 +44,6 @@ button.link { background: none !important; border: none; color: #555; font-size:
 .aviso.matricula { border-color: #e0a000; background: #fff8e0; } .aviso.jornada { border-color: #e06000; background: #fff0e6; }
 .folha-wrap.ad table.esc select { font-size: 12px; }
 
-/* Avarias */
-.avarias { padding: 12px; }
-.avr-form { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.avr-form label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
-.avr-form input, .avr-form textarea { width: 100%; padding: 10px; font-size: 15px; border: 1px solid #bbb; border-radius: 8px; font-family: inherit; box-sizing: border-box; }
-.avr-form textarea { resize: vertical; }
-.avr-tipos { display: flex; gap: 8px; }
-.avr-tipo { flex: 1; padding: 12px 4px; border: 1px solid #bbb; border-radius: 8px; background: #f7f7f7; font-weight: 700; text-transform: capitalize; }
-.avr-tipo.sel { background: #73d700; border-color: #5fb000; }
-.avr-enviar { width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 8px; background: #2e75b6; color: #fff; font-weight: 700; font-size: 16px; }
-.avarias h3 { margin: 0 0 8px; font-size: 15px; }
-.avr-item { background: #fff; border-radius: 8px; padding: 10px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: 14px; }
-.avr-linha1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; text-transform: capitalize; }
-.avr-meta { color: #666; font-size: 12px; margin-top: 2px; }
-.avr-desc { margin-top: 6px; white-space: pre-wrap; }
-.avr-estado { text-transform: uppercase; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; }
-.avr-estado.novo { background: #fff1f1; color: #b00; }
-.avr-estado.em-curso { background: #fff8e0; color: #8a6400; }
-.avr-estado.resolvido { background: #e8f7e8; color: #1b5e20; }
-
 /* Ajudas de Custo */
 .ajudas { padding: 10px; }
 .aj-cab { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; font-size: 16px; }

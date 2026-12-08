@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s);
 const CR = window.EscalasCrypto, R = window.EscalasRender, ED = window.EscalasEdicao, AV = window.EscalasAvisos;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const K_TOKEN = "esc.admin.token";
-const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false, tab: null, avisos: { avisos: [], celulasComErro: new Set() }, avarias: null, avrFiltroTipo: "", avrFiltroEstado: "" };
+const est = { token: null, semanas: [], semana: null, nome: null, chaves: {}, sujo: false, tab: null, avisos: { avisos: [], celulasComErro: new Set() } };
 function recalcular() { est.avisos = AV.calcular(est.semana); }
 
 // ---------------- modal simples (igual ao do editor Windows) ----------------
@@ -87,13 +87,11 @@ async function abrirSemana(nome) {
 }
 function desenharTabs() {
   const s = est.semana, n = est.avisos.avisos.length;
-  const nAvr = est.avarias ? est.avarias.filter((a) => a.estado === "novo").length : 0;
   const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
-  t.push(["AV", `Avisos (${n})`], ["AVR", `Avarias${nAvr ? ` (${nAvr})` : ""}`], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
+  t.push(["AV", `Avisos (${n})`], ["MOT", "Motoristas"], ["MAT", "Matrículas"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
     if (k === "AV") cls += n ? " av" : " av ok";
-    if (k === "AVR") cls += nAvr ? " av" : " av ok";
     return `<button data-tab="${k}" class="${cls}">${txt}</button>`;
   }).join("");
 }
@@ -138,7 +136,6 @@ function mostrar() {
     m.innerHTML = `<div class="barra-linha"><button data-acao="novoServico" data-linha="${esc(codigo)}">+ Acrescentar serviço</button></div>`
       + `<div class="folha-scroll">${R.folhaLinha({ semana: est.semana, editarMenus: true, erros: est.avisos.celulasComErro }, codigo, "shared/img/")}</div>`;
   } else if (est.tab === "AV") m.innerHTML = painelAvisos();
-  else if (est.tab === "AVR") { m.innerHTML = est.avarias ? painelAvarias() : `<div class="painel"><p class="nota">A carregar…</p></div>`; if (!est.avarias) carregarAvarias(); }
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
   m.scrollTop = sc; m.scrollLeft = sl;
@@ -158,58 +155,6 @@ function painelAvisos() {
 $("#conteudo").addEventListener("click", (e) => {
   const a = e.target.closest("[data-ir]");
   if (a) { est.tab = "L:" + a.dataset.ir; desenharTabs(); mostrar(); }
-});
-
-// ---------------- avarias ----------------
-async function carregarAvarias() {
-  try {
-    est.avarias = await chamar("/api/admin/avarias");
-  } catch (e) {
-    est.avarias = [];
-    info(e.message);
-  }
-  desenharTabs();
-  if (est.tab === "AVR") mostrar();
-}
-function painelAvarias() {
-  const lista = est.avarias.filter((a) =>
-    (!est.avrFiltroTipo || a.tipo === est.avrFiltroTipo) && (!est.avrFiltroEstado || a.estado === est.avrFiltroEstado));
-  let h = `<div class="painel"><h2>Avarias</h2>
-    <div class="linha-add">
-      <select id="avrFiltroTipo"><option value="">Todos os tipos</option>
-        ${["carroçaria", "elétrico", "mecânico"].map((t) => `<option value="${t}" ${est.avrFiltroTipo === t ? "selected" : ""}>${t}</option>`).join("")}
-      </select>
-      <select id="avrFiltroEstado"><option value="">Todos os estados</option>
-        ${["novo", "em curso", "resolvido"].map((s) => `<option value="${s}" ${est.avrFiltroEstado === s ? "selected" : ""}>${s}</option>`).join("")}
-      </select>
-    </div>
-    <table class="lista"><tr><th>Data</th><th>Motorista</th><th>Tipo</th><th>Matrícula</th><th>Descrição</th><th>Estado</th></tr>`;
-  if (!lista.length) h += `<tr><td colspan="6" class="nota">Sem avarias para mostrar.</td></tr>`;
-  h += lista.map((a) => {
-    const data = new Date(a.data).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
-    return `<tr><td>${esc(data)}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td><td>${esc(a.descricao)}</td>
-      <td><select data-avr-id="${esc(a.id)}">
-        <option value="novo" ${a.estado === "novo" ? "selected" : ""}>Novo</option>
-        <option value="em curso" ${a.estado === "em curso" ? "selected" : ""}>Em curso</option>
-        <option value="resolvido" ${a.estado === "resolvido" ? "selected" : ""}>Resolvido</option>
-      </select></td></tr>`;
-  }).join("");
-  return h + "</table></div>";
-}
-$("#conteudo").addEventListener("change", async (e) => {
-  if (e.target.id === "avrFiltroTipo") { est.avrFiltroTipo = e.target.value; mostrar(); return; }
-  if (e.target.id === "avrFiltroEstado") { est.avrFiltroEstado = e.target.value; mostrar(); return; }
-  const id = e.target.dataset && e.target.dataset.avrId;
-  if (!id) return;
-  try {
-    await chamar(`/api/admin/avarias/${id}`, { method: "PUT", body: JSON.stringify({ estado: e.target.value }) });
-    const a = est.avarias.find((x) => x.id === id);
-    if (a) a.estado = e.target.value;
-    desenharTabs();
-  } catch (err) {
-    info(err.message);
-    mostrar();
-  }
 });
 
 $("#conteudo").addEventListener("change", (e) => {

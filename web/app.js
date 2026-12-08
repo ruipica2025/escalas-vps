@@ -3,7 +3,7 @@
 const $ = (s) => document.querySelector(s);
 const CR = window.EscalasCrypto, R = window.EscalasRender;
 const K_SESSAO = "esc.sessao2";
-const st = { sessao: null, ficheiros: [], semanaSel: null, semana: null, vista: "meu", linha: null, zoom: 0.8, avrTipo: null, avrLista: null };
+const st = { sessao: null, ficheiros: [], semanaSel: null, semana: null, vista: "meu", linha: null, zoom: 0.8 };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const NOME_OK = /^escala-(\d{4}-\d{2}-\d{2})_([\d-]+)\.json$/;
 
@@ -279,75 +279,6 @@ function exportarAjudasXLSX() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-// ---------------- Avarias ----------------
-const TIPOS_AVARIA = ["carroçaria", "elétrico", "mecânico"];
-async function mostrarAvarias() {
-  const v = $("#vista");
-  const nome = st.sessao.nomeMostrar || st.sessao.nome;
-  v.innerHTML = `
-    <div class="avarias">
-      <div class="avr-form">
-        <label>Tipo</label>
-        <div class="avr-tipos">${TIPOS_AVARIA.map((t) => `<button type="button" class="avr-tipo${st.avrTipo === t ? " sel" : ""}" data-tipo="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-        <label for="avrMatricula">Matrícula do autocarro</label>
-        <input id="avrMatricula" placeholder="Ex.: 23-BQ-36-CV">
-        <label for="avrDescricao">Descrição</label>
-        <textarea id="avrDescricao" rows="4" placeholder="O que aconteceu, onde, ruídos, luzes acesas, etc."></textarea>
-        <button id="avrEnviar" class="avr-enviar">Enviar</button>
-        <div id="avrMsg" class="erro-msg"></div>
-      </div>
-      <h3>As minhas avarias</h3>
-      <div id="avrLista">A carregar…</div>
-    </div>`;
-  carregarMinhasAvarias(nome);
-}
-async function carregarMinhasAvarias(nome) {
-  const el = $("#avrLista");
-  try {
-    const r = await fetch("api/avarias/minhas?nome=" + encodeURIComponent(nome), { cache: "no-store" });
-    const lista = await r.json();
-    if (!r.ok) throw new Error(lista.erro || "Erro no servidor.");
-    st.avrLista = lista;
-    el.innerHTML = lista.length ? lista.map((a) => {
-      const data = new Date(a.data).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
-      return `<div class="avr-item">
-        <div class="avr-linha1"><span>${esc(a.tipo)}${a.matricula ? " · " + esc(a.matricula) : ""}</span><span class="avr-estado ${esc(a.estado.replace(" ", "-"))}">${esc(a.estado)}</span></div>
-        <div class="avr-meta">${data}</div>
-        <div class="avr-desc">${esc(a.descricao)}</div>
-      </div>`;
-    }).join("") : `<div class="vazio">Ainda não comunicaste nenhuma avaria.</div>`;
-  } catch (e) {
-    el.innerHTML = `<div class="vazio">${esc(e.message)}</div>`;
-  }
-}
-async function enviarAvaria() {
-  const nome = st.sessao.nomeMostrar || st.sessao.nome;
-  const matricula = $("#avrMatricula").value.trim();
-  const descricao = $("#avrDescricao").value.trim();
-  const msg = $("#avrMsg");
-  msg.textContent = "";
-  if (!st.avrTipo) { msg.textContent = "Escolhe o tipo de avaria."; return; }
-  if (!descricao) { msg.textContent = "Descreve a avaria."; return; }
-  const btn = $("#avrEnviar");
-  btn.disabled = true;
-  try {
-    const r = await fetch("api/avarias", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome, tipo: st.avrTipo, matricula, descricao }),
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.erro || "Erro no servidor.");
-    st.avrTipo = null;
-    toast("Avaria enviada.", true);
-    mostrarAvarias();
-  } catch (e) {
-    msg.textContent = e.message;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
 // ---------------- ecrãs ----------------
 let listaMotoristasCarregada = false;
 async function carregarListaMotoristas() {
@@ -381,7 +312,6 @@ $("#hSemana").addEventListener("change", async (e) => { st.semanaSel = e.target.
 function desenhar() {
   const v = $("#vista");
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("ativo", b.dataset.v === st.vista));
-  if (st.vista === "avarias") { mostrarAvarias(); return; }
   if (!st.ficheiros.length) { v.innerHTML = `<div class="vazio">Ainda não há escalas publicadas.</div>`; return; }
   if (!st.semana) { v.innerHTML = `<div class="vazio">${esc(st.erroSemana || "Não foi possível abrir esta semana.")}</div>`; return; }
   if (st.vista === "meu") { v.innerHTML = avisoMudanca() + R.meuServico(st.semana, st.sessao.nomeMostrar || st.sessao.nome); return; }
@@ -424,9 +354,6 @@ $("#vista").onclick = (e) => {
     return;
   }
   if (e.target.closest("#bExportarAjudas")) { exportarAjudasXLSX(); return; }
-  const tipoBtn = e.target.closest(".avr-tipo");
-  if (tipoBtn) { st.avrTipo = tipoBtn.dataset.tipo; document.querySelectorAll(".avr-tipo").forEach((b) => b.classList.toggle("sel", b === tipoBtn)); return; }
-  if (e.target.closest("#avrEnviar")) { enviarAvaria(); return; }
   const a = e.target.closest("[data-acao]"); if (!a) return;
   if (a.dataset.acao === "voltar") { st.linha = null; desenhar(); }
   if (a.dataset.acao === "mais") { st.zoom = Math.min(2, st.zoom + 0.15); ajustarZoom(); }

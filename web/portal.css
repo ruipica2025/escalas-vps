@@ -1,0 +1,45 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eef1f5; color: #222; }
+.portal { max-width: 420px; margin: 0 auto; padding: 48px 20px; display: flex; flex-direction: column; align-items: center; }
+.portal .lg1 { height: 46px; } .portal .lg2 { height: 28px; margin-top: 4px; }
+.portal h1 { margin: 16px 0 28px; font-size: 22px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.tile { background: #fff; border-radius: 14px; padding: 20px 12px; text-align: center; text-decoration: none; color: #222; box-shadow: 0 1px 4px rgba(0,0,0,.12); font-weight: 700; font-size: 15px; }
+.tile .ic { display: block; font-size: 30px; margin-bottom: 8px; }
+.tile small { display: block; font-weight: 400; color: #666; font-size: 12px; margin-top: 6px; }
+.nota { color: #666; font-size: 13px; margin-top: 28px; text-align: center; }
+
+/* Páginas de Avarias / Manutenção */
+.topo { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #ccd; }
+.topo h1 { font-size: 18px; margin: 0 auto 0 0; }
+.topo a.voltar { color: #555; text-decoration: none; font-size: 14px; }
+main.pagina { padding: 14px; max-width: 520px; margin: 0 auto; }
+.cartao { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.cartao h2 { font-size: 16px; margin: 0 0 10px; }
+.cartao label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+.cartao input, .cartao select, .cartao textarea { width: 100%; padding: 9px 10px; font-size: 15px; border: 1px solid #aab; border-radius: 6px; font-family: inherit; }
+.cartao textarea { resize: vertical; }
+.pri { background: #2e75b6; color: #fff; border: none; width: 100%; margin-top: 12px; padding: 11px; font-weight: 700; font-size: 15px; border-radius: 6px; cursor: pointer; }
+.tipos { display: flex; gap: 8px; }
+.tipo-btn { flex: 1; padding: 12px 4px; font-weight: 700; border: 1px solid #aab; border-radius: 8px; background: #f7f7f7; text-transform: capitalize; cursor: pointer; }
+.tipo-btn.sel { background: #73d700; border-color: #5fb000; }
+.erro-msg { color: #c00; font-weight: 600; margin: 10px 0 0; min-height: 18px; }
+.ok-msg { color: #1b5e20; font-weight: 600; margin: 10px 0 0; }
+.item { border: 1px solid #e3e6ea; border-radius: 8px; padding: 10px; font-size: 14px; margin-bottom: 8px; }
+.item .linha1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; text-transform: capitalize; }
+.item .meta { color: #666; font-size: 12px; margin-top: 2px; }
+.item .desc { margin-top: 6px; white-space: pre-wrap; }
+.estado { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.estado.novo { background: #fff1f1; color: #b00; }
+.estado.em-curso { background: #fff8e0; color: #8a6400; }
+.estado.resolvido { background: #e8f7e8; color: #1b5e20; }
+.vazio { color: #777; font-size: 14px; padding: 8px 0; }
+.login { max-width: 360px; margin: 18vh auto; padding: 24px; }
+.login input { width: 100%; margin: 8px 0 14px; padding: 10px; font-size: 15px; border: 1px solid #aab; border-radius: 6px; }
+
+/* Manutenção (tabela) */
+table.lista { width: 100%; border-collapse: collapse; }
+table.lista th, table.lista td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #e3e6ea; font-size: 13px; vertical-align: top; }
+table.lista th { background: #f3f5f8; }
+.filtros { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.filtros select { width: auto; }

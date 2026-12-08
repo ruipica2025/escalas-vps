@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Manutenção · GO On Bus</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="topo"><a class="voltar" href="inicio.html">← Início</a><h1>Manutenção</h1></div>
+
+<main class="pagina" style="max-width:900px">
+  <section id="vLogin" class="cartao login">
+    <h2>Entrar</h2>
+    <p class="nota">O código de admin da página web (o mesmo da página de Admin das escalas).</p>
+    <input id="iToken" type="password" autocomplete="off" placeholder="Código de acesso">
+    <button id="bEntrar" class="pri">Entrar</button>
+    <div id="lErro" class="erro-msg"></div>
+  </section>
+
+  <section id="vApp" hidden>
+    <div class="cartao">
+      <h2>Avarias reportadas</h2>
+      <div class="filtros">
+        <select id="filtroTipo">
+          <option value="">Todos os tipos</option>
+          <option value="carroçaria">Carroçaria</option>
+          <option value="elétrico">Elétrico</option>
+          <option value="mecânico">Mecânico</option>
+        </select>
+        <select id="filtroEstado">
+          <option value="">Todos os estados</option>
+          <option value="novo">Novo</option>
+          <option value="em curso">Em curso</option>
+          <option value="resolvido">Resolvido</option>
+        </select>
+      </div>
+      <table class="lista">
+        <thead><tr><th>Data</th><th>Motorista</th><th>Tipo</th><th>Matrícula</th><th>Descrição</th><th>Estado</th></tr></thead>
+        <tbody id="corpoTabela"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="manutencao.js"></script>
+</body>
+</html>
