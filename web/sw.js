@@ -7,7 +7,7 @@
 // com nomes diferentes deste, obrigando a recarregar tudo de novo.
 const CACHE = "escalas-casco-__BUILD__";
 const FICHEIROS = [
-  "./", "./index.html", "./app.css", "./app.js", "./manifest.json",
+  "./motoristas.html", "./app.css", "./app.js", "./manifest.json",
   "./shared/escalas.css", "./shared/crypto.js", "./shared/render.js", "./shared/ajudasCusto.js",
   "./shared/xlsx-mini.js",
   "./shared/img/flixbus.png", "./shared/img/goonbus.png",

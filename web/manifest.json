@@ -2,7 +2,7 @@
   "name": "Escalas FlixBus",
   "short_name": "Escalas",
   "description": "Consulta das escalas semanais (motoristas).",
-  "start_url": "./",
+  "start_url": "./motoristas.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef1f5",

@@ -3,52 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f3864">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Escalas">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>GO On Bus</title>
 <link rel="icon" href="icons/icon-192.png">
-<title>Escalas</title>
-<link rel="stylesheet" href="shared/escalas.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
-<section id="vLogin" hidden>
-  <div class="login">
-    <img src="shared/img/flixbus.png" alt="" class="lg1"><img src="shared/img/goonbus.png" alt="" class="lg2">
-    <h1>Escalas</h1>
-    <label>Nome</label>
-    <select id="iNome"><option value="" disabled selected>A carregar motoristas…</option></select>
-    <label>Palavra-passe</label>
-    <input id="iPass" type="password" autocomplete="current-password">
-    <button id="bEntrar">Entrar</button>
-    <div id="lErro" class="erro-msg"></div>
-    <p class="nota">A palavra-passe é dada pela pessoa das escalas.</p>
-    <a href="admin.html" class="btn-admin">Admin</a>
-  </div>
-</section>
+<div class="topo"><h1>GO On Bus</h1></div>
 
-<section id="vApp" hidden>
-  <header>
-    <div class="t"><div id="hNome"></div><div id="hSemana" class="s"></div></div>
-    <button id="bAtualizar" title="Atualizar">⟳</button>
-    <button id="bMenu" title="Menu">⋮</button>
-  </header>
-  <div id="menu" class="menu" hidden><button id="bSair">Sair desta conta</button></div>
-  <nav><button data-v="meu" class="ativo">O meu serviço</button><button data-v="linhas">Linhas</button><button data-v="ajudas">Ajudas de Custo</button></nav>
-  <div id="aviso" class="toast" hidden></div>
-  <main id="vista"></main>
-</section>
+<nav class="tabs4" id="tabs4">
+  <button data-v="menu" class="ativo">Início</button>
+  <button data-v="avarias">Avarias</button>
+  <button data-v="manutencao">Manutenção</button>
+</nav>
 
+<main class="pagina" id="vista">
 
-<script src="shared/crypto.js"></script>
-<script src="shared/render.js"></script>
-<script src="shared/ajudasCusto.js"></script>
-<script src="shared/xlsx-mini.js"></script>
-<script src="app.js"></script>
-<div id="creditoWeb" class="credito">Ruipica Productions</div>
-<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+  <section id="vMenu">
+    <div class="tiles">
+      <a class="tile" href="motoristas.html"><span class="ic">🚌</span>Motoristas<small>Escalas e ajudas de custo</small></a>
+      <button class="tile" data-v="avarias"><span class="ic">🛠️</span>Avarias<small>Comunicar carroçaria, elétrico, mecânico</small></button>
+      <button class="tile" data-v="manutencao"><span class="ic">🔧</span>Manutenção<small>Vista da oficina sobre as avarias</small></button>
+      <a class="tile" href="admin.html"><span class="ic">⚙️</span>Admin<small>Gestão das escalas</small></a>
+    </div>
+    <p class="nota">Em testes — ainda não distribuído aos motoristas.</p>
+  </section>
+
+  <section id="vAvarias" hidden>
+    <div class="cartao">
+      <h2>Quem és?</h2>
+      <label for="iNome">O teu nome</label>
+      <select id="iNome"><option value="" disabled selected>A carregar motoristas…</option></select>
+    </div>
+    <div id="avrApp" hidden>
+      <div class="cartao">
+        <h2>Comunicar avaria</h2>
+        <label>Tipo</label>
+        <div class="tipos">
+          <button type="button" class="tipo-btn" data-tipo="carroçaria">Carroçaria</button>
+          <button type="button" class="tipo-btn" data-tipo="elétrico">Elétrico</button>
+          <button type="button" class="tipo-btn" data-tipo="mecânico">Mecânico</button>
+        </div>
+        <label for="matricula">Matrícula do autocarro</label>
+        <input id="matricula" placeholder="Ex.: 23-BQ-36-CV">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" rows="4" placeholder="O que aconteceu, onde, ruídos, luzes acesas, etc."></textarea>
+        <button id="btnEnviar" class="pri">Enviar</button>
+        <div id="avrMsg" class="erro-msg"></div>
+      </div>
+      <div class="cartao">
+        <h2>As minhas avarias</h2>
+        <div id="avrLista">A carregar…</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vManutencao" hidden>
+    <div id="manutLogin" class="cartao login">
+      <h2>Entrar</h2>
+      <p class="nota">O código de admin da página web (o mesmo da página de Admin das escalas).</p>
+      <input id="iToken" type="password" autocomplete="off" placeholder="Código de acesso">
+      <button id="bEntrarManut" class="pri">Entrar</button>
+      <div id="manutErro" class="erro-msg"></div>
+    </div>
+    <div id="manutApp" hidden>
+      <div class="cartao">
+        <h2>Avarias reportadas</h2>
+        <div class="filtros">
+          <select id="filtroTipo">
+            <option value="">Todos os tipos</option>
+            <option value="carroçaria">Carroçaria</option>
+            <option value="elétrico">Elétrico</option>
+            <option value="mecânico">Mecânico</option>
+          </select>
+          <select id="filtroEstado">
+            <option value="">Todos os estados</option>
+            <option value="novo">Novo</option>
+            <option value="em curso">Em curso</option>
+            <option value="resolvido">Resolvido</option>
+          </select>
+        </div>
+        <table class="lista">
+          <thead><tr><th>Data</th><th>Motorista</th><th>Tipo</th><th>Matrícula</th><th>Descrição</th><th>Estado</th></tr></thead>
+          <tbody id="corpoTabela"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="inicio.js"></script>
 </body>
 </html>
