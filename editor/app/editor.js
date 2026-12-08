@@ -271,6 +271,11 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "remmat") {
     if (!confirm(`Remover a matrícula ${n} da lista?`)) return;
     s.matriculas = s.matriculas.filter((x) => x !== n); marcarSujo(); mostrar();
+  } else if (b.dataset.acao === "igualarcores") {
+    const codOrigem = b.dataset.linha;
+    const origem = s.linhas.find((l) => l.codigo === codOrigem).cores[n] || ["9BC2E6", "000000"];
+    s.linhas.forEach((l) => { l.cores[n] = [...origem]; });
+    marcarSujo(); mostrar();
   } else if (b.dataset.acao === "pastaTrab") {
     const p = await api.escolherPasta("Pasta de trabalho");
     if (!p) return;
@@ -336,7 +341,8 @@ function painelMatriculas() {
       const c = l.cores[pl] || ["9BC2E6", "000000"];
       h += `<td><input type="color" class="cor" data-cor="${l.codigo}|${esc(pl)}|0" value="#${c[0]}" title="Fundo"><input type="color" class="cor" data-cor="${l.codigo}|${esc(pl)}|1" value="#${c[1]}" title="Letra"></td>`;
     });
-    h += `<td><button data-acao="remmat" data-n="${esc(pl)}">Remover</button></td></tr>`;
+    h += `<td><button data-acao="igualarcores" data-n="${esc(pl)}" data-linha="${esc(s.linhas[0].codigo)}" title="Usa a cor da primeira linha (${esc(s.linhas[0].codigo)}) em todas as outras">Igualar cor em todas as linhas</button>
+    <button data-acao="remmat" data-n="${esc(pl)}">Remover</button></td></tr>`;
   });
   return h + "</table></div>";
 }
