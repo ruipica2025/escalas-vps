@@ -37,9 +37,9 @@ async function iniciarAvarias() {
   }
 }
 
-/** Vai buscar o cofre de uma publicação recente, só para validar a palavra-passe
- *  (CR.entrar não precisa de decifrar a escala em si). */
-async function obterCofreRecente() {
+/** Vai buscar a publicação mais recente (escala cifrada + cofre), para validar a
+ *  palavra-passe (CR.entrar) e, depois, decifrar a semana só para ler as matrículas. */
+async function obterPublicacaoRecente() {
   const r = await fetch("api/publicado");
   const ficheiros = await r.json();
   if (!r.ok || !ficheiros.length) throw new Error("Ainda não há nenhuma escala publicada — não é possível validar a palavra-passe.");
@@ -47,7 +47,13 @@ async function obterCofreRecente() {
   const c = await fetch(`api/publicado/${encodeURIComponent(ficheiros[0].nome)}`);
   const j = await c.json();
   if (!c.ok) throw new Error(j.erro || "Erro no servidor.");
-  return j.cofre;
+  return j;
+}
+
+function preencherMatriculas(lista) {
+  const sel = $("#matricula");
+  sel.innerHTML = '<option value="">(sem matrícula)</option>' +
+    (lista || []).slice().sort().map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
 }
 
 $("#bEntrarAvr").addEventListener("click", async () => {
@@ -60,10 +66,14 @@ $("#bEntrarAvr").addEventListener("click", async () => {
   const btn = $("#bEntrarAvr");
   btn.disabled = true;
   try {
-    const cofre = await obterCofreRecente();
-    await CR.entrar(cofre, nome, pw); // lança erro se a password estiver errada
+    const pub = await obterPublicacaoRecente();
+    const sessao = await CR.entrar(pub.cofre, nome, pw); // lança erro se a password estiver errada
     localStorage.setItem(K_NOME, nome);
     $("#iPass").value = "";
+    try {
+      const semana = await CR.abrir(pub.escala, pub.cofre, sessao);
+      preencherMatriculas(semana.matriculas);
+    } catch (_) { preencherMatriculas([]); } // sem matrículas disponíveis, fica só "(sem matrícula)"
     mostrarAvrApp(nome);
   } catch (e) {
     err.textContent = e.message;
