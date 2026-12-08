@@ -209,8 +209,15 @@ app.put("/api/admin/avarias/:id", (req, res) => {
   const a = lista.find((x) => x.id === req.params.id);
   if (!a) return res.status(404).json({ erro: "Avaria não encontrada." });
   a.estado = estado;
+  // Resolvida: já não interessa guardar as fotos (poupa espaço no VPS).
+  if (estado === "resolvido" && a.fotos && a.fotos.length) {
+    for (const f of a.fotos) {
+      try { fs.unlinkSync(path.join(PASTA_AVARIAS_FOTOS, f)); } catch {}
+    }
+    a.fotos = [];
+  }
   gravarAvarias(lista);
-  res.json({ ok: true });
+  res.json({ ok: true, registo: a });
 });
 
 // ---------------- admin: semanas em bruto e chaves dos motoristas ----------------

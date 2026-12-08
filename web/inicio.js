@@ -8,6 +8,7 @@ function irPara(v) {
   $("#vMenu").hidden = v !== "menu";
   $("#vAvarias").hidden = v !== "avarias";
   $("#vManutencao").hidden = v !== "manutencao";
+  $("main.pagina").classList.toggle("larga", v === "manutencao");
   if (v === "avarias") iniciarAvarias();
   if (v === "manutencao") iniciarManutencao();
 }

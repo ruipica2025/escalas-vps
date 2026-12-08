@@ -6,6 +6,7 @@ body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background
 .tabs4 button { flex: 1; padding: 12px; border: none; background: none; font-size: 15px; border-bottom: 3px solid transparent; cursor: pointer; }
 .tabs4 button.ativo { border-color: #73d700; font-weight: 700; }
 main.pagina { padding: 14px; max-width: 520px; margin: 0 auto; }
+main.pagina.larga { max-width: 1200px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; margin-top: 8px; }
 .tile { background: #fff; border-radius: 14px; padding: 20px 12px; text-align: center; text-decoration: none; color: #222; box-shadow: 0 1px 4px rgba(0,0,0,.12); font-weight: 700; font-size: 15px; border: none; font-family: inherit; cursor: pointer; }
 .tile .ic { display: block; font-size: 30px; margin-bottom: 8px; }
@@ -38,6 +39,9 @@ main.pagina { padding: 14px; max-width: 520px; margin: 0 auto; }
 table.lista { width: 100%; border-collapse: collapse; }
 table.lista th, table.lista td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #e3e6ea; font-size: 13px; vertical-align: top; }
 table.lista th { background: #f3f5f8; }
+main.pagina.larga table.lista th, main.pagina.larga table.lista td { padding: 10px 12px; font-size: 15px; }
+main.pagina.larga .cartao { padding: 22px 26px; }
+main.pagina.larga .cartao h2 { font-size: 19px; }
 .filtros { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .filtros select { width: auto; }
 
