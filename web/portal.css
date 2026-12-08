@@ -40,3 +40,10 @@ table.lista th, table.lista td { text-align: left; padding: 7px 6px; border-bott
 table.lista th { background: #f3f5f8; }
 .filtros { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .filtros select { width: auto; }
+
+/* Fotos das avarias */
+.fotos-preview { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.fotos-preview .foto-mini, .item .fotos .foto-mini, table.lista .foto-mini {
+  width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; cursor: pointer;
+}
+.item .fotos, table.lista .fotos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }

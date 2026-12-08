@@ -52,6 +52,10 @@
         <select id="matricula"><option value="">(sem matrícula)</option></select>
         <label for="descricao">Descrição</label>
         <textarea id="descricao" rows="4" placeholder="O que aconteceu, onde, ruídos, luzes acesas, etc."></textarea>
+        <label for="fotos">Fotos (opcional)</label>
+        <input id="fotos" type="file" accept="image/*" capture="environment" multiple>
+        <p class="nota">Até 4 fotos.</p>
+        <div id="fotosPreview" class="fotos-preview"></div>
         <button id="btnEnviar" class="pri">Enviar</button>
         <div id="avrMsg" class="erro-msg"></div>
       </div>

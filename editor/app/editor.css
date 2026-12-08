@@ -22,6 +22,8 @@ main { flex: 1; overflow: auto; background: #fff; }
 .painel table.lista { border-collapse: collapse; width: 100%; }
 .painel table.lista td, .painel table.lista th { border-bottom: 1px solid #e3e6ea; padding: 6px 8px; text-align: left; font-size: 14px; }
 .painel table.lista th { background: #f3f5f8; }
+.painel .fotos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.painel .foto-mini { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; cursor: pointer; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
 .tag.sim { background: #d6f5d6; color: #1b5e20; } .tag.nao { background: #ffd7d7; color: #8b0000; } .tag.cinza { background: #eee; color: #555; }
 .aviso { padding: 6px 10px; border-left: 4px solid #e00; background: #fff1f1; margin: 4px 0; font-size: 14px; cursor: pointer; }

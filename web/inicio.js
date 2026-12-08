@@ -94,6 +94,10 @@ document.querySelectorAll(".tipo-btn").forEach((btn) => {
     document.querySelectorAll(".tipo-btn").forEach((b) => b.classList.toggle("sel", b === btn));
   });
 });
+$("#fotos").addEventListener("change", () => {
+  const ficheiros = [...$("#fotos").files].slice(0, 4);
+  $("#fotosPreview").innerHTML = ficheiros.map((f) => `<img class="foto-mini" src="${URL.createObjectURL(f)}">`).join("");
+});
 $("#btnEnviar").addEventListener("click", async () => {
   const nome = $("#iNome").value;
   const matricula = $("#matricula").value.trim();
@@ -106,15 +110,19 @@ $("#btnEnviar").addEventListener("click", async () => {
   const btn = $("#btnEnviar");
   btn.disabled = true;
   try {
-    const r = await fetch("api/avarias", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome, tipo: tipoSelecionado, matricula, descricao }),
-    });
+    const dados = new FormData();
+    dados.append("nome", nome);
+    dados.append("tipo", tipoSelecionado);
+    dados.append("matricula", matricula);
+    dados.append("descricao", descricao);
+    [...$("#fotos").files].slice(0, 4).forEach((f) => dados.append("fotos", f));
+    const r = await fetch("api/avarias", { method: "POST", body: dados });
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro || "Erro no servidor.");
     $("#matricula").value = "";
     $("#descricao").value = "";
+    $("#fotos").value = "";
+    $("#fotosPreview").innerHTML = "";
     tipoSelecionado = null;
     document.querySelectorAll(".tipo-btn").forEach((b) => b.classList.remove("sel"));
     carregarMinhasAvarias(nome);
@@ -133,11 +141,13 @@ async function carregarMinhasAvarias(nome) {
     if (!r.ok) throw new Error(lista.erro || "Erro no servidor.");
     el.innerHTML = lista.length ? lista.map((a) => {
       const data = new Date(a.data).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
+      const fotos = (a.fotos || []).map((f) => `<a href="api/avarias/fotos/${encodeURIComponent(f)}" target="_blank"><img class="foto-mini" src="api/avarias/fotos/${encodeURIComponent(f)}"></a>`).join("");
       return `<div class="item">
         <div class="linha1"><span>${esc(a.tipo)}${a.matricula ? " · " + esc(a.matricula) : ""}</span>
         <span class="estado ${esc(a.estado.replace(" ", "-"))}">${esc(a.estado)}</span></div>
         <div class="meta">${data}</div>
         <div class="desc">${esc(a.descricao)}</div>
+        ${fotos ? `<div class="fotos">${fotos}</div>` : ""}
       </div>`;
     }).join("") : '<div class="vazio">Ainda não comunicaste nenhuma avaria.</div>';
   } catch (e) {
@@ -206,8 +216,10 @@ function desenharTabelaAvarias() {
   const filtradas = avariasTodas.filter((a) => (!tipo || a.tipo === tipo) && (!estado || a.estado === estado));
   $("#corpoTabela").innerHTML = filtradas.map((a) => {
     const data = new Date(a.data).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
+    const fotos = (a.fotos || []).map((f) => `<a href="api/avarias/fotos/${encodeURIComponent(f)}" target="_blank"><img class="foto-mini" src="api/avarias/fotos/${encodeURIComponent(f)}"></a>`).join("");
     return `<tr>
-      <td>${data}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td><td>${esc(a.descricao)}</td>
+      <td>${data}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td>
+      <td>${esc(a.descricao)}${fotos ? `<div class="fotos">${fotos}</div>` : ""}</td>
       <td><select data-id="${esc(a.id)}">
         <option value="novo" ${a.estado === "novo" ? "selected" : ""}>Novo</option>
         <option value="em curso" ${a.estado === "em curso" ? "selected" : ""}>Em curso</option>

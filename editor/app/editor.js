@@ -531,12 +531,20 @@ function mostrarOficina() {
     </div>
     <table class="lista"><tr><th>Data</th><th>Motorista</th><th>Tipo</th><th>Matrícula</th><th>Descrição</th><th>Estado</th></tr>`;
   if (!lista.length) h += `<tr><td colspan="6" class="nota">Sem avarias para mostrar.</td></tr>`;
-  h += lista.map((a) => `<tr><td>${esc(dataHora(a.data))}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td><td>${esc(a.descricao)}</td>
+  const baseServidor = (est.cfg.servidorUrl || "").replace(/\/+$/, "");
+  h += lista.map((a) => {
+    const fotos = (a.fotos || []).map((f) => {
+      const u = `${baseServidor}/api/avarias/fotos/${encodeURIComponent(f)}`;
+      return `<a href="${u}" target="_blank" rel="noopener"><img class="foto-mini" src="${u}"></a>`;
+    }).join("");
+    return `<tr><td>${esc(dataHora(a.data))}</td><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td><td>${esc(a.matricula || "—")}</td>
+    <td>${esc(a.descricao)}${fotos ? `<div class="fotos">${fotos}</div>` : ""}</td>
     <td><select data-id="${esc(a.id)}">
       <option value="novo" ${a.estado === "novo" ? "selected" : ""}>Novo</option>
       <option value="em curso" ${a.estado === "em curso" ? "selected" : ""}>Em curso</option>
       <option value="resolvido" ${a.estado === "resolvido" ? "selected" : ""}>Resolvido</option>
-    </select></td></tr>`).join("");
+    </select></td></tr>`;
+  }).join("");
   $("#conteudoOficina").innerHTML = h + "</table></div>";
 }
 $("#conteudoOficina").addEventListener("change", async (e) => {

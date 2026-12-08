@@ -7,6 +7,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const express = require("express");
+const multer = require("multer");
 
 const PORTA = process.env.PORTA || 8787;
 const TOKEN_ADMIN = process.env.TOKEN_ADMIN || "";
@@ -21,6 +22,9 @@ const FICHEIRO_CHAVES = path.join(DADOS, "chaves.json");
 // na página de admin). Ficheiro próprio, não misturado com as escalas.
 const FICHEIRO_AVARIAS = path.join(DADOS, "avarias.json");
 const TIPOS_AVARIA = ["carroçaria", "elétrico", "mecânico"];
+// Fotos anexadas às avarias (opcional). Um ficheiro por foto, nome aleatório
+// (não é possível adivinhar o URL de uma foto de outra pessoa).
+const PASTA_AVARIAS_FOTOS = path.join(DADOS, "avarias-fotos");
 // Código de acesso da página de admin na web (telemóvel/tablet) — propositadamente
 // DIFERENTE do TOKEN_ADMIN do .exe: o TOKEN_ADMIN nunca é escrito num browser.
 // É definido nas Definições do .exe e sincronizado para aqui (só com TOKEN_ADMIN).
@@ -37,6 +41,7 @@ const NOME_OK = /^escala-\d{4}-\d{2}-\d{2}_[\d-]+\.json$/;
 
 fs.mkdirSync(PASTA_PUBLICADO, { recursive: true });
 fs.mkdirSync(PASTA_SEMANAS, { recursive: true });
+fs.mkdirSync(PASTA_AVARIAS_FOTOS, { recursive: true });
 
 // Para o .exe: só o TOKEN_ADMIN (nunca a senha da página web).
 function exigirAdmin(req, res) {
@@ -73,6 +78,20 @@ if (fs.existsSync(PASTA_WEB)) {
 } else {
   console.error(`Pasta da app Web não encontrada em ${PASTA_WEB} — corre deploy.sh primeiro, ou define WEB_DIR. A API continua a funcionar.`);
 }
+
+// Fotos das avarias: nomes aleatórios (multer), servidas tal como o resto da app.
+app.use("/api/avarias/fotos", express.static(PASTA_AVARIAS_FOTOS, { maxAge: "30d" }));
+const uploadFotosAvaria = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, PASTA_AVARIAS_FOTOS),
+    filename: (req, file, cb) => {
+      const ext = (path.extname(file.originalname || "") || ".jpg").toLowerCase().slice(0, 5);
+      cb(null, crypto.randomBytes(16).toString("hex") + ext);
+    },
+  }),
+  limits: { fileSize: 6 * 1024 * 1024, files: 4 },
+  fileFilter: (req, file, cb) => /^image\//.test(file.mimetype) ? cb(null, true) : cb(new Error("SO_IMAGENS")),
+});
 
 // ---------------- API ----------------
 // Lista as escalas publicadas (equivalente a listar a pasta "Publicado" do Drive).
@@ -142,23 +161,33 @@ function gravarAvarias(lista) {
 }
 
 app.post("/api/avarias", (req, res) => {
-  const nome = String((req.body || {}).nome || "").trim();
-  const tipo = String((req.body || {}).tipo || "");
-  const matricula = String((req.body || {}).matricula || "").trim();
-  const descricao = String((req.body || {}).descricao || "").trim();
-  if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
-  if (!TIPOS_AVARIA.includes(tipo)) return res.status(400).json({ erro: "Tipo de avaria inválido." });
-  if (!descricao) return res.status(400).json({ erro: "Descreve a avaria." });
-  const lista = lerAvarias();
-  const registo = {
-    id: crypto.randomBytes(8).toString("hex"),
-    data: new Date().toISOString(),
-    nome, tipo, matricula, descricao,
-    estado: "novo",
-  };
-  lista.unshift(registo);
-  gravarAvarias(lista);
-  res.json({ ok: true, registo });
+  uploadFotosAvaria.array("fotos", 4)(req, res, (erroUpload) => {
+    if (erroUpload) {
+      const msg = erroUpload.code === "LIMIT_FILE_SIZE" ? "Cada foto tem de ter menos de 6 MB."
+        : erroUpload.code === "LIMIT_FILE_COUNT" ? "No máximo 4 fotos."
+        : erroUpload.message === "SO_IMAGENS" ? "Só podes anexar fotos (imagens)."
+        : "Não foi possível enviar as fotos.";
+      return res.status(400).json({ erro: msg });
+    }
+    const nome = String((req.body || {}).nome || "").trim();
+    const tipo = String((req.body || {}).tipo || "");
+    const matricula = String((req.body || {}).matricula || "").trim();
+    const descricao = String((req.body || {}).descricao || "").trim();
+    const fotos = (req.files || []).map((f) => f.filename);
+    if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
+    if (!TIPOS_AVARIA.includes(tipo)) return res.status(400).json({ erro: "Tipo de avaria inválido." });
+    if (!descricao) return res.status(400).json({ erro: "Descreve a avaria." });
+    const lista = lerAvarias();
+    const registo = {
+      id: crypto.randomBytes(8).toString("hex"),
+      data: new Date().toISOString(),
+      nome, tipo, matricula, descricao, fotos,
+      estado: "novo",
+    };
+    lista.unshift(registo);
+    gravarAvarias(lista);
+    res.json({ ok: true, registo });
+  });
 });
 
 app.get("/api/avarias/minhas", (req, res) => {
