@@ -100,7 +100,6 @@
         rendAt[r.de] = { ri, inicio: true };
         if (r.mostrarFim) rendAt[r.ate] = { ri, inicio: false };
       });
-      const btnAddParag = (pos) => `<button type="button" class="btn-addparag" title="Acrescentar paragem (fica em branco por preencher, na semana toda)" data-acao="addParagem" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}" data-pos="${pos}">+</button>`;
       ds.paragens.forEach((p, k) => {
         let lig = `<td class="lig">${esc(p.lig)}</td>`;
         const rd = rendAt[k];
@@ -113,12 +112,12 @@
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
         const nk = `${base}|n${k}`;
-        const par = (ctx.editar || ctx.editarMenus)
-          ? `<td class="par">${k === 0 ? btnAddParag(-1) : ""}<input data-k="${nk}" value="${esc(p.nome)}"></td>`
+        const par = (ctx.editar || ctx.editarMenus) && (p.nome || p.hora)
+          ? `<td class="par"><input data-k="${nk}" value="${esc(p.nome)}"></td>`
           : `<td class="par">${esc(p.nome)}</td>`;
         const hk = `${base}|h${k}`;
-        const hora = (ctx.editar || ctx.editarMenus)
-          ? `<td class="hora"><input data-k="${hk}" value="${esc(p.hora)}" maxlength="5">${btnAddParag(k)}</td>`
+        const hora = (ctx.editar || ctx.editarMenus) && p.hora !== undefined && (p.nome || p.hora)
+          ? `<td class="hora"><input data-k="${hk}" value="${esc(p.hora)}" maxlength="5"></td>`
           : `<td class="hora">${esc(p.hora)}</td>`;
         R.push([par, lig, hora]);
       });
