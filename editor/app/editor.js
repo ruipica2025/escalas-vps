@@ -489,7 +489,9 @@ async function republicarTodas() {
 api.aoPedirFecho(async () => {
   if (!est.sujo || confirm("Há alterações por guardar. Sair sem guardar?")) api.fechar();
 });
-$("#bCredito").onclick = () => info(`<h3>Escalas FlixBus</h3><p>Aplicação feita por <b>Ruipica Productions</b>.</p>`);
+document.querySelectorAll(".credito-btn").forEach((b) => {
+  b.onclick = () => info(`<h3>Escalas FlixBus</h3><p>Aplicação feita por <b>Ruipica Productions</b>.</p>`);
+});
 
 // ---------------- ecrã inicial (Escalas / Manutenção-Oficina) ----------------
 function mostrarEcra(v) {
