@@ -68,12 +68,13 @@
 
   /*
    * Cria a rendição inicial de um serviço (2º motorista que só faz parte do
-   * trajeto, ex.: até Famalicão, entregando depois o autocarro ao motorista
-   * principal). Sem perguntas: ativa logo, escolhendo-se só o nome do
-   * motorista. Por omissão cobre só o 1º troço (até à primeira pausa/espaço
-   * em branco do serviço, ex.: até Famalicão) e não o serviço inteiro — senão
-   * o sistema achava que esse motorista estava ocupado o dia todo e dava
-   * conflitos a mais com outras linhas dele à tarde.
+   * trajeto, ex.: Barcelos até ao Porto, entregando depois o autocarro ao
+   * motorista principal). Sem perguntas: ativa logo, escolhendo-se só o nome
+   * do motorista. Por omissão para no Porto, se houver uma paragem com esse
+   * nome antes da 1ª pausa do serviço (o sítio onde normalmente se faz esta
+   * entrega); senão, para na própria pausa. Nunca cobre o serviço inteiro —
+   * senão o sistema achava que esse motorista estava ocupado o dia todo e
+   * dava conflitos a mais com outras linhas dele à tarde.
    * Estrutural: aplica-se à linha toda, não só a este dia/semana.
    * Devolve true se criou, false se já havia uma rendição aqui ou os dados não existem.
    */
@@ -90,7 +91,9 @@
     const paragens = (ds0 && ds0.paragens) || [];
     const ultimo = paragens.length ? paragens.length - 1 : 0;
     const espaco = paragens.findIndex((p) => !p.nome && !p.lig && !p.hora);
-    const ate = espaco > 0 ? espaco - 1 : ultimo;
+    const limite = espaco > 0 ? espaco - 1 : ultimo;
+    const porto = paragens.findIndex((p, k) => k <= limite && (p.nome || "").trim().toUpperCase() === "PORTO");
+    const ate = porto >= 0 ? porto : limite;
     sdef.rendicoes = [{ de: 0, ate, mostrarFim: false }];
     return true;
   }
