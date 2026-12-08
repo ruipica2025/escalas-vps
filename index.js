@@ -8,6 +8,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const express = require("express");
 const multer = require("multer");
+const heicConvert = require("heic-convert");
 
 const PORTA = process.env.PORTA || 8787;
 const TOKEN_ADMIN = process.env.TOKEN_ADMIN || "";
@@ -92,6 +93,23 @@ const uploadFotosAvaria = multer({
   limits: { fileSize: 6 * 1024 * 1024, files: 4 },
   fileFilter: (req, file, cb) => /^image\//.test(file.mimetype) ? cb(null, true) : cb(new Error("SO_IMAGENS")),
 });
+// iPhones costumam guardar as fotos em .heic — quase nenhum browser/Windows consegue
+// mostrar esse formato num <img>. Converte para .jpg logo a seguir ao envio.
+async function converterSeForHeic(ficheiro) {
+  if (!/\.hei[cf]$/i.test(ficheiro)) return ficheiro;
+  const caminhoOriginal = path.join(PASTA_AVARIAS_FOTOS, ficheiro);
+  try {
+    const entrada = fs.readFileSync(caminhoOriginal);
+    const saida = await heicConvert({ buffer: entrada, format: "JPEG", quality: 0.85 });
+    const novoNome = ficheiro.replace(/\.hei[cf]$/i, ".jpg");
+    fs.writeFileSync(path.join(PASTA_AVARIAS_FOTOS, novoNome), saida);
+    fs.unlinkSync(caminhoOriginal);
+    return novoNome;
+  } catch (e) {
+    console.error("Falha a converter foto HEIC->JPG:", ficheiro, e.message);
+    return ficheiro; // mantém o .heic; pelo menos não se perde a foto
+  }
+}
 
 // ---------------- API ----------------
 // Lista as escalas publicadas (equivalente a listar a pasta "Publicado" do Drive).
@@ -159,9 +177,26 @@ function gravarAvarias(lista) {
   fs.writeFileSync(tmp, JSON.stringify(lista), "utf8");
   fs.renameSync(tmp, FICHEIRO_AVARIAS);
 }
+// Corrige, uma vez no arranque, fotos .heic que já tinham sido guardadas antes
+// desta conversão existir (para não ficarem presas sem aparecer em lado nenhum).
+(async function migrarFotosHeicAntigas() {
+  const lista = lerAvarias();
+  let mudou = false;
+  for (const a of lista) {
+    if (!a.fotos || !a.fotos.length) continue;
+    const novas = [];
+    for (const f of a.fotos) {
+      const novo = await converterSeForHeic(f);
+      if (novo !== f) mudou = true;
+      novas.push(novo);
+    }
+    a.fotos = novas;
+  }
+  if (mudou) gravarAvarias(lista);
+})();
 
 app.post("/api/avarias", (req, res) => {
-  uploadFotosAvaria.array("fotos", 4)(req, res, (erroUpload) => {
+  uploadFotosAvaria.array("fotos", 4)(req, res, async (erroUpload) => {
     if (erroUpload) {
       const msg = erroUpload.code === "LIMIT_FILE_SIZE" ? "Cada foto tem de ter menos de 6 MB."
         : erroUpload.code === "LIMIT_FILE_COUNT" ? "No máximo 4 fotos."
@@ -173,7 +208,8 @@ app.post("/api/avarias", (req, res) => {
     const tipo = String((req.body || {}).tipo || "");
     const matricula = String((req.body || {}).matricula || "").trim();
     const descricao = String((req.body || {}).descricao || "").trim();
-    const fotos = (req.files || []).map((f) => f.filename);
+    const fotos = [];
+    for (const f of req.files || []) fotos.push(await converterSeForHeic(f.filename));
     if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
     if (!TIPOS_AVARIA.includes(tipo)) return res.status(400).json({ erro: "Tipo de avaria inválido." });
     if (!descricao) return res.status(400).json({ erro: "Descreve a avaria." });
