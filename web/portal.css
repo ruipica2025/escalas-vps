@@ -7,6 +7,8 @@ body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background
 .tabs4 button.ativo { border-color: #73d700; font-weight: 700; }
 main.pagina { padding: 14px; max-width: 520px; margin: 0 auto; }
 main.pagina.larga { max-width: 1200px; }
+.credito { position: fixed; right: 8px; bottom: 6px; font-size: 11px; color: #9aa5b1; opacity: .75;
+  background: rgba(255,255,255,.7); padding: 2px 6px; border-radius: 6px; pointer-events: none; z-index: 50; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; margin-top: 8px; }
 .tile { background: #fff; border-radius: 14px; padding: 20px 12px; text-align: center; text-decoration: none; color: #222; box-shadow: 0 1px 4px rgba(0,0,0,.12); font-weight: 700; font-size: 15px; border: none; font-family: inherit; cursor: pointer; }
 .tile .ic { display: block; font-size: 30px; margin-bottom: 8px; }
