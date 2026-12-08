@@ -53,7 +53,7 @@
       const key = `${base}|r${ri}`;
       const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
       if (ctx.editar || ctx.editarMenus)
-        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select><button type="button" class="x-rend" title="Remover este 2º motorista (todos os dias)" data-acao="removerRendicao" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}" data-ri="${ri}">×</button></td>`, `<td class="bus verde"></td>`];
+        return [`<td colspan="2" class="nome amarelo${err}"><select class="amarelo" data-k="${key}" title="Escolhe em branco para remover o 2º motorista desta semana">${opcoes(ctx.semana.motoristas, nome)}</select></td>`, `<td class="bus verde"></td>`];
       return [`<td colspan="2" class="nome amarelo${err}">${esc(nome)}</td>`, `<td class="bus verde"></td>`];
     }
     if (ctx.editar || ctx.editarMenus)
@@ -108,7 +108,7 @@
           const key = `${base}|r${rd.ri}`;
           const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
           if ((ctx.editar || ctx.editarMenus) && rd.inicio)
-            lig = `<td class="lig rend${err}"><select data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select><button type="button" class="x-rend" title="Remover este 2º motorista (todos os dias)" data-acao="removerRendicao" data-linha="${esc(linha.codigo)}" data-col="${esc(col.id)}" data-seg="${si}" data-ri="${rd.ri}">×</button></td>`;
+            lig = `<td class="lig rend${err}"><select data-k="${key}" title="Escolhe em branco para remover o 2º motorista desta semana">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
           else lig = `<td class="lig rend${err}">${esc(nome ? nome.split(" ")[0] : "")}</td>`;
         }
         const nk = `${base}|n${k}`;

@@ -13,7 +13,24 @@
     v = v || null;
     if (campo === "m") { if (linha.multi || +seg > 0) ds.motorista = v; else dc.motorista = v; }
     else if (campo === "p") ds.matricula = v;
-    else if (campo[0] === "r") { ds.rendicoes = ds.rendicoes || []; ds.rendicoes[+campo.slice(1)] = v; }
+    else if (campo[0] === "r") {
+      const ri = +campo.slice(1);
+      if (v) { ds.rendicoes = ds.rendicoes || []; ds.rendicoes[ri] = v; }
+      else {
+        // Nome do 2º motorista ficou em branco: remove este 2º motorista
+        // (estrutura toda) da semana inteira, não só deste dia.
+        const colObj = linha.colunas.find((c) => c.id === col);
+        const sdef = colObj && colObj.segmentos[+seg];
+        if (sdef && sdef.rendicoes && sdef.rendicoes[ri] !== undefined) {
+          sdef.rendicoes.splice(ri, 1);
+          semana.dias.forEach((d) => {
+            const dc2 = d.colunas[col];
+            const ds2 = dc2 && dc2.segmentos[+seg];
+            if (ds2 && ds2.rendicoes) ds2.rendicoes.splice(ri, 1);
+          });
+        }
+      }
+    }
     else if (campo[0] === "n") { ds.paragens[+campo.slice(1)].nome = (v || "").trim(); }
     else if (campo[0] === "h") {
       const t = (v || "").trim().replace(".", ":").replace(/^(\d):/, "0$1:");
@@ -98,29 +115,7 @@
     return true;
   }
 
-  /*
-   * Remove uma rendição (2º motorista) de um serviço, incluindo os nomes já
-   * escolhidos em todos os dias da semana — estrutural, tira-a da linha toda,
-   * não só deste dia. Devolve true se removeu, false se não havia nada para
-   * remover (índice inválido).
-   */
-  function removerRendicao(semana, codigoLinha, colunaId, seg, ri) {
-    const linha = semana.linhas.find((l) => l.codigo === codigoLinha);
-    if (!linha) return false;
-    const col = linha.colunas.find((c) => c.id === colunaId);
-    if (!col) return false;
-    const sdef = col.segmentos[+seg];
-    if (!sdef || !sdef.rendicoes || !sdef.rendicoes[+ri]) return false;
-    sdef.rendicoes.splice(+ri, 1);
-    semana.dias.forEach((dia) => {
-      const dc = dia.colunas[colunaId];
-      const ds = dc && dc.segmentos[+seg];
-      if (ds && ds.rendicoes) ds.rendicoes.splice(+ri, 1);
-    });
-    return true;
-  }
-
-  const api = { aplicar, criarServico, ativarRendicao, removerRendicao };
+  const api = { aplicar, criarServico, ativarRendicao };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasEdicao = api;
 })(typeof window !== "undefined" ? window : globalThis);
