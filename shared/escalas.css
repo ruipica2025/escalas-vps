@@ -28,7 +28,7 @@ table.esc td.hora { text-align: center; }
 table.esc td.amarelo { background: #ffff00; } table.esc td.verde { background: #00b050; }
 table.esc .btn-rend2 { width: 100%; height: 100%; min-height: 15px; padding: 0 2px; border: 1px dashed #999; border-radius: 0; font-size: 9px; background: #fff; }
 table.esc select.amarelo { background: #ffff00 !important; }
-table.esc .x-rend { margin-left: 2px; border: none; background: none; color: #b00; font-weight: 700; font-size: 11px; line-height: 1; padding: 0 2px; cursor: pointer; }
+table.esc .x-rend { margin-left: 2px; border: 1px solid #b00; background: #fff; color: #b00 !important; font-weight: 700; font-size: 11px; line-height: 1; border-radius: 3px; padding: 0 3px; cursor: pointer; }
 @media print { table.esc .x-rend { display: none; } }
 table.esc td.erro, table.esc td.erro select { background: #ff0000 !important; color: #fff !important; }
 table.esc select, table.esc input { width: 100%; border: none; background: transparent; font: inherit; font-weight: inherit; color: inherit; text-align: center; text-align-last: center; padding: 0; appearance: none; -webkit-appearance: none; cursor: pointer; }
