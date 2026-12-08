@@ -17,6 +17,10 @@ const PASTA_PUBLICADO = path.join(DADOS, "Publicado");
 // escreverem o mesmo sítio. Fica em DADOS (fora do git, tal como "Publicado").
 const PASTA_SEMANAS = path.join(DADOS, "Semanas");
 const FICHEIRO_CHAVES = path.join(DADOS, "chaves.json");
+// Avarias/batidas/manutenção comunicadas pelos motoristas (tab "Avarias" na app e
+// na página de admin). Ficheiro próprio, não misturado com as escalas.
+const FICHEIRO_AVARIAS = path.join(DADOS, "avarias.json");
+const TIPOS_AVARIA = ["carroçaria", "elétrico", "mecânico"];
 // Código de acesso da página de admin na web (telemóvel/tablet) — propositadamente
 // DIFERENTE do TOKEN_ADMIN do .exe: o TOKEN_ADMIN nunca é escrito num browser.
 // É definido nas Definições do .exe e sincronizado para aqui (só com TOKEN_ADMIN).
@@ -122,6 +126,62 @@ app.get("/api/motoristas", (_req, res) => {
   try { chaves = JSON.parse(fs.readFileSync(FICHEIRO_CHAVES, "utf8")); } catch {}
   const nomes = Object.keys(chaves).filter((n) => chaves[n] && chaves[n].ativo !== false).sort((a, b) => a.localeCompare(b, "pt"));
   res.json(nomes);
+});
+
+// ---------------- avarias (tab "Avarias" na app dos motoristas) ----------------
+// Sem login próprio: o motorista já está autenticado na app (nome escolhido no
+// ecrã de entrada); aqui só se regista o que ele reporta, tal como "api/motoristas"
+// acima é pública. Guardado à parte, em ficheiro próprio.
+function lerAvarias() {
+  try { return JSON.parse(fs.readFileSync(FICHEIRO_AVARIAS, "utf8")); } catch { return []; }
+}
+function gravarAvarias(lista) {
+  const tmp = FICHEIRO_AVARIAS + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(lista), "utf8");
+  fs.renameSync(tmp, FICHEIRO_AVARIAS);
+}
+
+app.post("/api/avarias", (req, res) => {
+  const nome = String((req.body || {}).nome || "").trim();
+  const tipo = String((req.body || {}).tipo || "");
+  const matricula = String((req.body || {}).matricula || "").trim();
+  const descricao = String((req.body || {}).descricao || "").trim();
+  if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
+  if (!TIPOS_AVARIA.includes(tipo)) return res.status(400).json({ erro: "Tipo de avaria inválido." });
+  if (!descricao) return res.status(400).json({ erro: "Descreve a avaria." });
+  const lista = lerAvarias();
+  const registo = {
+    id: crypto.randomBytes(8).toString("hex"),
+    data: new Date().toISOString(),
+    nome, tipo, matricula, descricao,
+    estado: "novo",
+  };
+  lista.unshift(registo);
+  gravarAvarias(lista);
+  res.json({ ok: true, registo });
+});
+
+app.get("/api/avarias/minhas", (req, res) => {
+  const nome = String(req.query.nome || "").trim().toLowerCase();
+  if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
+  res.json(lerAvarias().filter((a) => a.nome.toLowerCase() === nome));
+});
+
+app.get("/api/admin/avarias", (req, res) => {
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
+  res.json(lerAvarias());
+});
+
+app.put("/api/admin/avarias/:id", (req, res) => {
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
+  const estado = String((req.body || {}).estado || "");
+  if (!["novo", "em curso", "resolvido"].includes(estado)) return res.status(400).json({ erro: "Estado inválido." });
+  const lista = lerAvarias();
+  const a = lista.find((x) => x.id === req.params.id);
+  if (!a) return res.status(404).json({ erro: "Avaria não encontrada." });
+  a.estado = estado;
+  gravarAvarias(lista);
+  res.json({ ok: true });
 });
 
 // ---------------- admin: semanas em bruto e chaves dos motoristas ----------------
