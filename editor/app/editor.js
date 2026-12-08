@@ -354,8 +354,10 @@ function painelDefinicoes() {
   const c = est.cfg, L = est.semana && est.semana.limites;
   const lim = (k, t) => `<div class="campo"><label>${t}</label><input type="number" data-lim="${k}" value="${L[k]}"></div>`;
   return `<div class="painel"><h2>Definições</h2>
-  ${est.semana ? "" : `<p class="nota">Ainda não há nenhuma escala nesta pasta de trabalho (ex.: primeira vez num PC novo). Configure aqui o servidor e depois:</p>
-  <button data-acao="verServidor">Ver semanas no servidor…</button>`}
+  ${est.semana ? "" : `<p class="nota">Ainda não há nenhuma escala nesta pasta de trabalho (ex.: primeira vez num PC novo). Configure aqui o servidor e depois use o botão abaixo.</p>`}
+  <h3>Semanas no servidor</h3>
+  <p class="nota">Usa isto para trazer para este PC uma semana que foi criada no servidor (ex.: pela página de admin na web) e que ainda não aparece no dropdown de Semana aqui.</p>
+  <button data-acao="verServidor">Ver semanas no servidor…</button>
   <h3>Pasta de trabalho</h3>
   <div class="campo"><label>Pasta de trabalho (escalas)</label><span class="caminho">${esc(c.pastaTrabalho || "")}</span> <button data-acao="pastaTrab">Mudar</button> <button data-acao="abrir" data-p="${esc(c.pastaTrabalho || "")}">Abrir</button></div>
   <p class="nota">A app grava aí todas as semanas e, dentro de <b>Copias de seguranca</b>, uma cópia de cada gravação, as chaves dos motoristas e o que foi publicado.</p>
