@@ -349,14 +349,18 @@ function painelMatriculas() {
 }
 function painelMatriculasLivres() {
   const s = est.semana;
-  const usadas = AV.matriculasUsadas(s);
-  const livres = s.matriculas.filter((pl) => !usadas.has(pl));
-  let h = `<div class="painel"><h2>Matrículas não utilizadas</h2>
-  <p class="nota">Matrículas da lista que esta semana não estão atribuídas a nenhum serviço, em nenhuma linha nem dia — candidatas a emprestar/usar noutro sítio.</p>`;
-  h += livres.length
-    ? `<table class="lista"><tr><th>Matrícula</th></tr>${livres.map((pl) => `<tr><td>${esc(pl)}</td></tr>`).join("")}</table>`
-    : `<div class="ok-msg">✔ Todas as matrículas da lista estão a ser usadas nesta semana.</div>`;
-  return h + "</div>";
+  const porDia = AV.usoMatriculasPorDia(s);
+  const DIAS = [0, 1, 2, 3, 4, 5, 6].map((i) => AV.rotuloDia(s.inicio, i));
+  let h = `<div class="painel" style="max-width:1400px"><h2>Matrículas livres por dia</h2>
+  <p class="nota">Por dia: matrículas que não estão atribuídas a nenhum serviço, em nenhuma linha — candidatas a emprestar/usar noutro sítio nesse dia.</p>
+  <table class="lista"><tr><th>Matrícula</th>${DIAS.map((d) => `<th>${d}</th>`).join("")}</tr>`;
+  s.matriculas.forEach((pl) => {
+    const usado = porDia[pl] || new Set();
+    h += `<tr><td><b>${esc(pl)}</b></td>`;
+    for (let i = 0; i < 7; i++) h += usado.has(i) ? `<td>em uso</td>` : `<td class="rel-ok">livre</td>`;
+    h += `</tr>`;
+  });
+  return h + "</table></div>";
 }
 $("#conteudo").addEventListener("input", (e) => {
   const d = e.target.dataset;

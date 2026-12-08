@@ -116,6 +116,15 @@
   /** Conjunto (Set) das matrículas usadas nalgum serviço/dia desta semana. */
   function matriculasUsadas(semana) {
     const usadas = new Set();
+    const porDia = usoMatriculasPorDia(semana);
+    Object.keys(porDia).forEach((pl) => { if (porDia[pl].size) usadas.add(pl); });
+    return usadas;
+  }
+
+  /** Por matrícula, o conjunto (Set) dos índices de dia (0-6) em que está a ser usada nalgum serviço/linha. */
+  function usoMatriculasPorDia(semana) {
+    const uso = {};
+    semana.matriculas.forEach((pl) => { uso[pl] = new Set(); });
     semana.linhas.forEach((linha) => {
       linha.colunas.forEach((col) => {
         if (col.vazia) return;
@@ -124,12 +133,14 @@
           if (!dc) return;
           col.segmentos.forEach((_sdef, si) => {
             const ds = dc.segmentos[si];
-            if (ds && ds.matricula) usadas.add(ds.matricula);
+            if (!ds || !ds.matricula) return;
+            if (!uso[ds.matricula]) uso[ds.matricula] = new Set();
+            uso[ds.matricula].add(dia.idx);
           });
         });
       });
     });
-    return usadas;
+    return uso;
   }
 
   // Dia de trabalho anterior de um motorista, saltando folgas (dias sem nenhum
@@ -267,7 +278,7 @@
     return { motoristas, semanasCivis: ordemSemanasCivis };
   }
 
-  const api = { calcular, relatorioSemanal, rotuloDia, hm, fmt, hora, matriculasUsadas };
+  const api = { calcular, relatorioSemanal, rotuloDia, hm, fmt, hora, matriculasUsadas, usoMatriculasPorDia };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasAvisos = api;
 })(typeof window !== "undefined" ? window : globalThis);
