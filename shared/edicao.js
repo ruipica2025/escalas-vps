@@ -115,7 +115,27 @@
     return true;
   }
 
-  const api = { aplicar, criarServico, ativarRendicao };
+  /*
+   * Acrescenta uma paragem nova (nome e hora em branco, por preencher em cada
+   * dia) a um serviço (coluna+segmento) já existente, na semana toda — a
+   * mesma posição em todos os dias. pos indica a seguir a que paragem fica
+   * (0-based); pos = -1 põe-na no início, antes da 1ª paragem.
+   * Devolve true se acrescentou, false se o serviço/segmento não existem.
+   */
+  function acrescentarParagem(semana, colunaId, seg, pos) {
+    let feito = false;
+    semana.dias.forEach((dia) => {
+      const dc = dia.colunas[colunaId];
+      const ds = dc && dc.segmentos[+seg];
+      if (!ds || !ds.paragens) return;
+      const i = Math.min(Math.max(+pos + 1, 0), ds.paragens.length);
+      ds.paragens.splice(i, 0, { nome: "", lig: "", hora: "" });
+      feito = true;
+    });
+    return feito;
+  }
+
+  const api = { aplicar, criarServico, ativarRendicao, acrescentarParagem };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EscalasEdicao = api;
 })(typeof window !== "undefined" ? window : globalThis);

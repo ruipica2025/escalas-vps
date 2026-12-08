@@ -233,6 +233,10 @@ $("#conteudo").addEventListener("click", async (e) => {
     const codigo = b.dataset.linha, colId = b.dataset.col, seg = b.dataset.seg;
     if (!ED.ativarRendicao(s, codigo, colId, seg)) return;
     marcarSujo(true); recalcular(); mostrar();
+  } else if (b.dataset.acao === "addParagem") {
+    const colId = b.dataset.col, seg = b.dataset.seg, pos = b.dataset.pos;
+    if (!ED.acrescentarParagem(s, colId, seg, pos)) return;
+    marcarSujo(true); recalcular(); mostrar();
   } else if (b.dataset.acao === "addmat") {
     const v = $("#novaMat").value.toUpperCase().trim().replace(/^(\d+)\s*-\s*/, "$1 - ");
     if (!v) return info("Escreva a matrícula no campo antes de carregar em Acrescentar.");
