@@ -16,7 +16,8 @@ document.addEventListener("click", (e) => {
   if (b) irPara(b.dataset.v);
 });
 
-// ---------------- Avarias (o motorista escolhe o nome, sem palavra-passe) ----------------
+// ---------------- Avarias (login: nome + a mesma palavra-passe da app das Escalas) ----------------
+const CR = window.EscalasCrypto;
 const K_NOME = "avr.nome";
 let tipoSelecionado = null;
 let avariasIniciado = false;
@@ -31,17 +32,49 @@ async function iniciarAvarias() {
     const guardado = localStorage.getItem(K_NOME);
     sel.innerHTML = '<option value="" disabled' + (guardado ? "" : " selected") + '>Escolhe o teu nome…</option>' +
       nomes.map((n) => `<option value="${esc(n)}"${n === guardado ? " selected" : ""}>${esc(n)}</option>`).join("");
-    if (guardado && nomes.includes(guardado)) mostrarAvrApp(guardado);
   } catch {
     sel.innerHTML = '<option value="">Erro a carregar motoristas</option>';
   }
 }
-$("#iNome").addEventListener("change", (e) => {
-  if (!e.target.value) return;
-  localStorage.setItem(K_NOME, e.target.value);
-  mostrarAvrApp(e.target.value);
+
+/** Vai buscar o cofre de uma publicação recente, só para validar a palavra-passe
+ *  (CR.entrar não precisa de decifrar a escala em si). */
+async function obterCofreRecente() {
+  const r = await fetch("api/publicado");
+  const ficheiros = await r.json();
+  if (!r.ok || !ficheiros.length) throw new Error("Ainda não há nenhuma escala publicada — não é possível validar a palavra-passe.");
+  ficheiros.sort((a, b) => (a.modificado < b.modificado ? 1 : -1));
+  const c = await fetch(`api/publicado/${encodeURIComponent(ficheiros[0].nome)}`);
+  const j = await c.json();
+  if (!c.ok) throw new Error(j.erro || "Erro no servidor.");
+  return j.cofre;
+}
+
+$("#bEntrarAvr").addEventListener("click", async () => {
+  const nome = $("#iNome").value;
+  const pw = $("#iPass").value;
+  const err = $("#avrLoginErro");
+  err.textContent = "";
+  if (!nome) { err.textContent = "Escolhe o teu nome."; return; }
+  if (!pw) { err.textContent = "Escreve a tua palavra-passe."; return; }
+  const btn = $("#bEntrarAvr");
+  btn.disabled = true;
+  try {
+    const cofre = await obterCofreRecente();
+    await CR.entrar(cofre, nome, pw); // lança erro se a password estiver errada
+    localStorage.setItem(K_NOME, nome);
+    $("#iPass").value = "";
+    mostrarAvrApp(nome);
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
 });
+$("#iPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#bEntrarAvr").click(); });
+
 function mostrarAvrApp(nome) {
+  $("#avrLogin").hidden = true;
   $("#avrApp").hidden = false;
   carregarMinhasAvarias(nome);
 }

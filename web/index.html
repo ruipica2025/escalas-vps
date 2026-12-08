@@ -29,10 +29,15 @@
   </section>
 
   <section id="vAvarias" hidden>
-    <div class="cartao">
-      <h2>Quem és?</h2>
+    <div id="avrLogin" class="cartao login">
+      <h2>Entrar</h2>
       <label for="iNome">O teu nome</label>
       <select id="iNome"><option value="" disabled selected>A carregar motoristas…</option></select>
+      <label for="iPass">Palavra-passe</label>
+      <input id="iPass" type="password" autocomplete="current-password">
+      <button id="bEntrarAvr" class="pri">Entrar</button>
+      <p class="nota">A mesma palavra-passe que usas na app das Escalas.</p>
+      <div id="avrLoginErro" class="erro-msg"></div>
     </div>
     <div id="avrApp" hidden>
       <div class="cartao">
@@ -92,6 +97,7 @@
 
 </main>
 
+<script src="shared/crypto.js"></script>
 <script src="inicio.js"></script>
 </body>
 </html>
