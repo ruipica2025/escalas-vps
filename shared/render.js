@@ -26,10 +26,13 @@
   // ---- células -------------------------------------------------------------
   // ctx.editar: edição completa (Windows). ctx.editarMenus: edição no modo admin da web
   // (telemóvel) — menus (motorista/matrícula/rendição) e horas, tal como no Windows.
-  function celNome(ctx, key, nome) {
+  function celNome(ctx, key, nome, destaque) {
     const err = ctx.erros && ctx.erros.has(key) ? " erro" : "";
     // Motorista por definir (nome só com "?"): destaca sempre a amarelo.
-    const porDefinir = /^\?+$/.test(String(nome || "").trim()) ? " amarelo" : "";
+    // destaque: segmento marcado para aparecer sempre a amarelo (ex.: um troço
+    // que foi movido para dentro desta coluna, para se notar que é diferente
+    // do motorista principal da coluna).
+    const porDefinir = (destaque || /^\?+$/.test(String(nome || "").trim())) ? " amarelo" : "";
     if (ctx.editar || ctx.editarMenus) return `<td colspan="2" class="nome${err}${porDefinir}"><select class="${porDefinir.trim()}" data-k="${key}">${opcoes(ctx.semana.motoristas, nome)}</select></td>`;
     return `<td colspan="2" class="nome${err}${porDefinir}">${esc(nome)}</td>`;
   }
@@ -80,7 +83,7 @@
       const partidaOnzeECinco = si === 0 && ds.paragens[0] && ds.paragens[0].hora === "11:05";
       const comCelInicial = linha.linhaEmBrancoDepoisNome && partidaOnzeECinco;
       if (linha.multi) {
-        R.push([celNome(ctx, base + "|m", ds.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
+        R.push([celNome(ctx, base + "|m", ds.motorista, sdef.destaque), celBus(ctx, linha, base + "|p", ds.matricula)]);
       } else if (si === 0) {
         R.push([celNome(ctx, base + "|m", dc.motorista), celBus(ctx, linha, base + "|p", ds.matricula)]);
         if (comCelInicial) R.push(celRendicaoInicial(ctx, linha, col, si, sdef, ds, base));
