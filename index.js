@@ -21,6 +21,9 @@ const FICHEIRO_CHAVES = path.join(DADOS, "chaves.json");
 // DIFERENTE do TOKEN_ADMIN do .exe: o TOKEN_ADMIN nunca é escrito num browser.
 // É definido nas Definições do .exe e sincronizado para aqui (só com TOKEN_ADMIN).
 const FICHEIRO_SENHA_WEB = path.join(DADOS, "admin-web.json");
+// Palavra-passe mestra de recuperação para a página de admin na web: funciona sempre,
+// mesmo que ninguém se lembre do código normal, sem precisar do .exe nem do TOKEN_ADMIN.
+const SENHA_MESTRA_WEB = "Pica@2026";
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex");
 // A pasta "web" (a app PWA dos motoristas) está neste repositório.
 // Pode apontar-se para outro sítio com WEB_DIR.
@@ -44,6 +47,7 @@ function exigirAdminOuSenhaWeb(req, res) {
   const auth = req.get("authorization") || "";
   const valor = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (TOKEN_ADMIN && valor === TOKEN_ADMIN) return true;
+  if (valor && valor === SENHA_MESTRA_WEB) return true;
   let senhaWeb = null;
   try { senhaWeb = JSON.parse(fs.readFileSync(FICHEIRO_SENHA_WEB, "utf8")).hash; } catch {}
   if (senhaWeb && valor && hash(valor) === senhaWeb) return true;
