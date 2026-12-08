@@ -71,7 +71,22 @@
             const nomeSeg = ds.motorista || dc.motorista;
             const celSeg = `${dia.idx}|${col.id}|${si}|m`;
             // cortes: rendições e linhas em branco (pausa)
-            const cortes = sdef.rendicoes.map((r) => [r.de, r.ate]);
+            // Caso especial: 2º motorista do serviço 1044 das 11:05 (ri=0) só
+            // faz Barcelos até ao Porto, mesmo que o "ate" gravado seja mais
+            // largo (dados antigos, de antes desta regra) — recalcula aqui só
+            // para este caso, sem mexer nos dados nem nas outras linhas.
+            const ateEfetivo = sdef.rendicoes.map((r, ri) => {
+              if (linha.codigo === "1044" && si === 0 && ri === 0 && ds.paragens[0] && ds.paragens[0].hora === "11:05") {
+                const paragens = ds.paragens;
+                const ultimo = paragens.length ? paragens.length - 1 : 0;
+                const espaco = paragens.findIndex((p) => !p.nome && !p.lig && !p.hora);
+                const limite = espaco > 0 ? espaco - 1 : ultimo;
+                const porto = paragens.findIndex((p, k) => k <= limite && (p.nome || "").trim().toUpperCase() === "PORTO");
+                return porto >= 0 ? porto : limite;
+              }
+              return r.ate;
+            });
+            const cortes = sdef.rendicoes.map((r, ri) => [r.de, ateEfetivo[ri]]);
             ds.paragens.forEach((p, k) => {
               if (ehEspaco(p)) {
                 const antes = comHora.filter((x) => x < k), depois = comHora.filter((x) => x > k);
@@ -86,8 +101,9 @@
             if (nomeSeg) pecas.forEach(([x, y]) => { if (T[x] != null && T[y] != null) mot.push(Object.assign({ valor: nomeSeg, a: T[x], b: T[y], cel: celSeg, rend: false }, base)); });
             sdef.rendicoes.forEach((r, ri) => {
               const nm = (ds.rendicoes || [])[ri];
-              if (nm && T[r.de] != null && T[r.ate] != null)
-                mot.push(Object.assign({ valor: nm, a: T[r.de], b: T[r.ate], cel: `${dia.idx}|${col.id}|${si}|r${ri}`, rend: true }, base, { servico: servico + " (rendição)" }));
+              const ate = ateEfetivo[ri];
+              if (nm && T[r.de] != null && T[ate] != null)
+                mot.push(Object.assign({ valor: nm, a: T[r.de], b: T[ate], cel: `${dia.idx}|${col.id}|${si}|r${ri}`, rend: true }, base, { servico: servico + " (rendição)" }));
             });
           });
         });
