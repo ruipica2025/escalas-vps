@@ -4,7 +4,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
 
 // ---------------- navegação entre os 3 "ecrãs" desta página (sem recarregar) ----------------
 function irPara(v) {
-  document.querySelectorAll("#tabs4 button").forEach((b) => b.classList.toggle("ativo", b.dataset.v === v));
+  $("#navInicio").hidden = v === "menu";
   $("#vMenu").hidden = v !== "menu";
   $("#vAvarias").hidden = v !== "avarias";
   $("#vManutencao").hidden = v !== "manutencao";
