@@ -10,6 +10,7 @@ body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background
 .erro-msg { color: #c00; margin-top: 12px; min-height: 20px; text-align: center; }
 .nota { color: #666; font-size: 13px; text-align: center; }
 .btn-admin { display: block; text-align: center; margin-top: 22px; font-size: 17px; font-weight: 700; padding: 13px; border-radius: 8px; background: #2e75b6; color: #fff; text-decoration: none; }
+.btn-icone-canto { position: fixed; top: 10px; left: 10px; font-size: 24px; text-decoration: none; z-index: 20; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #73d700; }
 header .t { flex: 1; } header #hNome { font-weight: 700; } header .s { font-size: 13px; }
 header button, header a.btn-icone { font-size: 22px; background: transparent; border: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
