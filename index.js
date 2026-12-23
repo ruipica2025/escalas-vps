@@ -256,6 +256,50 @@ app.put("/api/admin/avarias/:id", (req, res) => {
   res.json({ ok: true, registo: a });
 });
 
+// ---------------- confirmações (motorista confirma que viu o serviço) ----------------
+// Tal como as avarias: não vai misturado com a escala cifrada (o servidor nunca vê o
+// conteúdo da escala). Um registo por (nome, semana); ao confirmar outra vez substitui
+// o anterior. A "versao" é o sufixo do ficheiro publicado (escala-AAAA-MM-DD_VERSAO.json):
+// se a semana for publicada de novo com alterações, a versão muda e a confirmação antiga
+// deixa de contar — a app volta a pedir confirmação.
+const FICHEIRO_CONFIRMACOES = path.join(DADOS, "confirmacoes.json");
+function lerConfirmacoes() {
+  try { return JSON.parse(fs.readFileSync(FICHEIRO_CONFIRMACOES, "utf8")); } catch { return []; }
+}
+function gravarConfirmacoes(lista) {
+  const tmp = FICHEIRO_CONFIRMACOES + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(lista), "utf8");
+  fs.renameSync(tmp, FICHEIRO_CONFIRMACOES);
+}
+
+app.post("/api/confirmacoes", (req, res) => {
+  const nome = String((req.body || {}).nome || "").trim();
+  const semana = String((req.body || {}).semana || "").trim();
+  const versao = String((req.body || {}).versao || "").trim();
+  if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return res.status(400).json({ erro: "Semana inválida." });
+  if (!versao) return res.status(400).json({ erro: "Falta a versão da escala." });
+  const lista = lerConfirmacoes();
+  const i = lista.findIndex((c) => c.nome === nome && c.semana === semana);
+  const registo = { nome, semana, versao, data: new Date().toISOString() };
+  if (i >= 0) lista[i] = registo; else lista.push(registo);
+  gravarConfirmacoes(lista);
+  res.json({ ok: true, registo });
+});
+
+app.get("/api/confirmacoes/minhas", (req, res) => {
+  const nome = String(req.query.nome || "").trim();
+  if (!nome) return res.status(400).json({ erro: "Falta o nome do motorista." });
+  res.json(lerConfirmacoes().filter((c) => c.nome === nome));
+});
+
+app.get("/api/admin/confirmacoes", (req, res) => {
+  if (!exigirAdminOuSenhaWeb(req, res)) return;
+  const semana = String(req.query.semana || "").trim();
+  const lista = lerConfirmacoes();
+  res.json(semana ? lista.filter((c) => c.semana === semana) : lista);
+});
+
 // ---------------- admin: semanas em bruto e chaves dos motoristas ----------------
 // Só com o token de administrador. Dá ao .exe (sincronização) e à página de admin na
 // web (pelo telemóvel) acesso aos mesmos dados: horários, motoristas, matrículas e as

@@ -119,6 +119,55 @@ async function abrirSemanaSel() {
   if (oficial) st.sessao.nomeMostrar = oficial;
 }
 
+// ---------------- confirmar que viu o serviço (vista "O meu serviço") ----------------
+// Fica guardado à parte no servidor (não misturado com a escala cifrada). Um registo por
+// semana; se a semana for publicada de novo (outra "versao"), a confirmação antiga deixa
+// de contar e a app volta a pedir.
+if (!st.confirmacoes) st.confirmacoes = [];
+async function carregarConfirmacoes() {
+  try {
+    const r = await fetch(`api/confirmacoes/minhas?nome=${encodeURIComponent(st.sessao.nomeMostrar || st.sessao.nome)}`, { cache: "no-store" });
+    st.confirmacoes = r.ok ? await r.json() : [];
+  } catch (_) { /* mantém o que já tinha */ }
+}
+function ficheiroSemanaSel() { return st.ficheiros.find((f) => f.inicio === st.semanaSel); }
+function confirmacaoAtual() {
+  const f = ficheiroSemanaSel();
+  if (!f) return null;
+  const versaoAtual = f.versoes[0].versao;
+  return st.confirmacoes.find((c) => c.semana === st.semanaSel && c.versao === versaoAtual) || null;
+}
+function blocoConfirmar() {
+  if (!st.semana || !ficheiroSemanaSel()) return "";
+  const c = confirmacaoAtual();
+  if (c) {
+    const d = new Date(c.data), z = (n) => String(n).padStart(2, "0");
+    return `<div class="toast ok">✔ Confirmou que viu este serviço a ${z(d.getDate())}/${z(d.getMonth() + 1)} às ${z(d.getHours())}:${z(d.getMinutes())}</div>`;
+  }
+  return `<div class="toast confirmar">Já viu o seu serviço desta semana?
+    <button id="bConfirmarServico" class="btn-primario btn-confirmar">Confirmar que vi</button></div>`;
+}
+async function confirmarServico() {
+  const f = ficheiroSemanaSel();
+  if (!f) return;
+  const b = $("#bConfirmarServico");
+  if (b) { b.disabled = true; b.textContent = "A confirmar…"; }
+  try {
+    const r = await fetch("api/confirmacoes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome: st.sessao.nomeMostrar || st.sessao.nome, semana: st.semanaSel, versao: f.versoes[0].versao }),
+    });
+    if (!r.ok) throw new Error((await r.json()).erro || "Não foi possível confirmar.");
+    await carregarConfirmacoes();
+    desenhar();
+    toast("Confirmado.", true);
+  } catch (e) {
+    toast(e.message);
+    if (b) { b.disabled = false; b.textContent = "Confirmar que vi"; }
+  }
+}
+
 // ---------------- Ajudas de Custo (linhas nacionais, a partir das escalas publicadas) ----------------
 const AJ = window.EscalasAjudas;
 function hojeAnoMes() { const d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() }; }
@@ -307,6 +356,7 @@ function mostrarApp() {
     ? `<select id="selSemana">${st.ficheiros.map((f) => `<option value="${f.inicio}"${f.inicio === st.semanaSel ? " selected" : ""}>${esc(R.tituloSemana(f.inicio))}</option>`).join("")}</select>`
     : "";
   desenhar();
+  carregarConfirmacoes().then(() => { if (st.vista === "meu") desenhar(); });
 }
 $("#hSemana").addEventListener("change", async (e) => { st.semanaSel = e.target.value; st.linha = null; await abrirSemanaSel(); mostrarApp(); });
 function desenhar() {
@@ -314,7 +364,7 @@ function desenhar() {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("ativo", b.dataset.v === st.vista));
   if (!st.ficheiros.length) { v.innerHTML = `<div class="vazio">Ainda não há escalas publicadas.</div>`; return; }
   if (!st.semana) { v.innerHTML = `<div class="vazio">${esc(st.erroSemana || "Não foi possível abrir esta semana.")}</div>`; return; }
-  if (st.vista === "meu") { v.innerHTML = avisoMudanca() + R.meuServico(st.semana, st.sessao.nomeMostrar || st.sessao.nome); return; }
+  if (st.vista === "meu") { v.innerHTML = blocoConfirmar() + avisoMudanca() + R.meuServico(st.semana, st.sessao.nomeMostrar || st.sessao.nome); return; }
   if (st.vista === "ajudas") { mostrarAjudas(); return; }
   if (!st.linha) {
     v.innerHTML = `<div class="lista-linhas">` + st.semana.linhas.map((l) =>
@@ -354,6 +404,7 @@ $("#vista").onclick = (e) => {
     return;
   }
   if (e.target.closest("#bExportarAjudas")) { exportarAjudasXLSX(); return; }
+  if (e.target.closest("#bConfirmarServico")) { confirmarServico(); return; }
   const a = e.target.closest("[data-acao]"); if (!a) return;
   if (a.dataset.acao === "voltar") { st.linha = null; desenhar(); }
   if (a.dataset.acao === "mais") { st.zoom = Math.min(2, st.zoom + 0.15); ajustarZoom(); }
