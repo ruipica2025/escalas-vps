@@ -88,7 +88,7 @@ async function abrirSemana(nome) {
 function desenharTabs() {
   const s = est.semana, n = est.avisos.avisos.length;
   const t = s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]);
-  t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
+  t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["CONF", "Confirmações"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
     if (k === "AV") cls += n ? " av" : " av ok";
@@ -120,6 +120,44 @@ function painelMotoristas() {
       <button data-acao="rem" data-n="${esc(n)}">Remover</button></td></tr>`;
     }).join("")}
     </table></div>`;
+}
+
+// ---------------- confirmações (quem confirmou já ter visto o serviço desta semana) ----------------
+const dataHora = (iso) => { try { return new Date(iso).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch { return iso; } };
+est.confirmacoesSemana = null;
+async function carregarConfirmacoesTab() {
+  const inicio = est.semana && est.semana.inicio;
+  if (!inicio) return;
+  let versaoAtual = null;
+  try {
+    const lista = await chamar("/api/publicado");
+    for (const it of Array.isArray(lista) ? lista : []) {
+      const m = it && it.nome && it.nome.match(/^escala-(\d{4}-\d{2}-\d{2})_([\d-]+)\.json$/);
+      if (m && m[1] === inicio) { if (!versaoAtual || m[2] > versaoAtual) versaoAtual = m[2]; }
+    }
+  } catch { /* sem versão publicada conhecida */ }
+  try {
+    const confirmacoes = await chamar(`/api/admin/confirmacoes?semana=${encodeURIComponent(inicio)}`);
+    est.confirmacoesSemana = { versaoAtual, confirmacoes };
+  } catch (e) {
+    if (est.tab === "CONF") $("#conteudo").innerHTML = `<div class="painel"><p class="erro-msg" style="color:#c00">${esc(e.message)}</p></div>`;
+    return;
+  }
+  if (est.tab === "CONF") $("#conteudo").innerHTML = painelConfirmacoes();
+}
+function painelConfirmacoes() {
+  const s = est.semana;
+  const r = est.confirmacoesSemana || { versaoAtual: null, confirmacoes: [] };
+  const ativos = motoristasAtivos(s);
+  let h = `<div class="painel"><h2>Confirmações — ${esc(R.tituloSemana(s.inicio))}</h2>
+  ${r.versaoAtual ? "" : `<p class="nota">Esta semana ainda não foi publicada — ninguém pode confirmar ainda.</p>`}
+  <table class="lista"><tr><th>Motorista</th><th>Confirmou</th></tr>`;
+  if (!ativos.length) h += `<tr><td colspan="2" class="nota">Nenhum motorista ativo nesta semana.</td></tr>`;
+  ativos.forEach((m) => {
+    const c = r.confirmacoes.find((x) => x.nome === m.nome && (!r.versaoAtual || x.versao === r.versaoAtual));
+    h += `<tr><td>${esc(m.nome)}</td><td>${c ? `<span class="tag sim">✔ ${esc(dataHora(c.data))}</span>` : '<span class="tag nao">ainda não</span>'}</td></tr>`;
+  });
+  return h + `</table><p><button data-acao="recarregarConf">Atualizar</button></p></div>`;
 }
 function painelMatriculas() {
   const s = est.semana;
@@ -204,6 +242,7 @@ function mostrar() {
   else if (est.tab === "FOLGAS") m.innerHTML = painelFolgas();
   else if (est.tab === "DESCANSOS") m.innerHTML = painelDescansos();
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
+  else if (est.tab === "CONF") { m.innerHTML = `<div class="painel"><p class="nota">A carregar…</p></div>`; carregarConfirmacoesTab(); }
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
   else if (est.tab === "MATLIVRE") m.innerHTML = painelMatriculasLivres();
   m.scrollTop = sc; m.scrollLeft = sl;
@@ -276,6 +315,8 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "rem") {
     if (!confirm(`Remover ${n} da lista de motoristas e tirar-lhe o acesso?`)) return;
     s.motoristas = s.motoristas.filter((x) => x !== n); delete est.chaves[n]; marcarSujo(true); mostrar();
+  } else if (b.dataset.acao === "recarregarConf") {
+    mostrar();
   } else if (b.dataset.acao === "novoServico") {
     const codigo = b.dataset.linha;
     const linha = s.linhas.find((l) => l.codigo === codigo);

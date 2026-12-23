@@ -230,6 +230,29 @@ ipcMain.handle("avarias:mudarEstado", async (_e, { id, estado }) => {
   return r;
 });
 
+// ---------- Confirmações (motorista confirma, na app dele, que viu o serviço) ----------
+// Devolve, para uma semana, a versão atualmente publicada (para saber quais confirmações
+// ainda contam) e a lista de quem já confirmou essa versão.
+ipcMain.handle("confirmacoes:listar", async (_e, inicio) => {
+  const c = cfg();
+  if (!c.servidorUrl || !c.servidorToken) throw new Error("Configure primeiro o endereço e o código de acesso (token) do servidor.");
+  const base = c.servidorUrl.replace(/\/+$/, "");
+  let versaoAtual = null;
+  try {
+    const resp = await fetch(`${base}/api/publicado`);
+    if (resp.ok) {
+      const lista = await resp.json();
+      for (const it of Array.isArray(lista) ? lista : []) {
+        const m = it && it.nome && it.nome.match(/^escala-(\d{4}-\d{2}-\d{2})_([\d-]+)\.json$/);
+        if (m && m[1] === inicio) { if (!versaoAtual || m[2] > versaoAtual) versaoAtual = m[2]; }
+      }
+    }
+  } catch { /* sem versão publicada conhecida */ }
+  const confirmacoes = await servidorFetch(`/api/admin/confirmacoes?semana=${encodeURIComponent(inicio)}`);
+  if (confirmacoes === null) throw new Error("Não foi possível ligar ao servidor. Verifique o endereço, o token e a ligação à internet.");
+  return { versaoAtual, confirmacoes };
+});
+
 // Devolve, por semana (inicio = "AAAA-MM-DD"), a data/hora da publicação mais recente
 // — para a app mostrar "Publicada em ..." em vez de só um ✔ sem data.
 ipcMain.handle("publicadas:listar", async () => {

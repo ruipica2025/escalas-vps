@@ -56,7 +56,7 @@ function desenharTabs() {
   // Sem semana aberta (ex.: PC novo, sem nenhuma escala local ainda), mostra só
   // "Definições" — é preciso para configurar o servidor antes de haver dados.
   const t = s ? s.linhas.map((l) => ["L:" + l.codigo, "Linha " + l.codigo]) : [];
-  if (s) t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
+  if (s) t.push(["AV", `Avisos (${n})`], ["FOLGAS", "Folgas"], ["DESCANSOS", "Descansos"], ["MOT", "Motoristas"], ["CONF", "Confirmações"], ["MAT", "Matrículas"], ["MATLIVRE", "Matrículas livres"]);
   t.push(["DEF", "Definições"]);
   $("#tabs").innerHTML = t.map(([k, txt]) => {
     let cls = k === est.tab ? "ativo" : "";
@@ -77,6 +77,7 @@ function mostrar() {
   else if (est.tab === "FOLGAS") m.innerHTML = painelFolgas();
   else if (est.tab === "DESCANSOS") m.innerHTML = painelDescansos();
   else if (est.tab === "MOT") m.innerHTML = painelMotoristas();
+  else if (est.tab === "CONF") { m.innerHTML = `<div class="painel"><p class="nota">A carregar…</p></div>`; carregarConfirmacoesTab(); }
   else if (est.tab === "MAT") m.innerHTML = painelMatriculas();
   else if (est.tab === "MATLIVRE") m.innerHTML = painelMatriculasLivres();
   else if (est.tab === "DEF") m.innerHTML = painelDefinicoes();
@@ -193,6 +194,37 @@ function painelMotoristas() {
   });
   return h + "</table></div>";
 }
+
+// ---------------- confirmações (quem confirmou já ter visto o serviço desta semana) ----------------
+// Cada motorista confirma na app dele, na vista "O meu serviço"; aqui só se mostra o
+// resultado. Se a semana for publicada de novo (versão nova), confirmações da versão
+// anterior deixam de contar e voltam a aparecer como "não confirmou".
+est.confirmacoesSemana = null; // { versaoAtual, confirmacoes } da última vez que foi pedido
+async function carregarConfirmacoesTab() {
+  const inicio = est.semana && est.semana.inicio;
+  if (!inicio) return;
+  try {
+    est.confirmacoesSemana = await api.listarConfirmacoes(inicio);
+  } catch (e) {
+    if (est.tab === "CONF") $("#conteudo").innerHTML = `<div class="painel"><p class="erro-msg" style="color:#c00">${esc(e.message)}</p></div>`;
+    return;
+  }
+  if (est.tab === "CONF") $("#conteudo").innerHTML = painelConfirmacoes();
+}
+function painelConfirmacoes() {
+  const s = est.semana;
+  const r = est.confirmacoesSemana || { versaoAtual: null, confirmacoes: [] };
+  const ativos = motoristasAtivos(s);
+  let h = `<div class="painel"><h2>Confirmações — ${esc(R.tituloSemana(s.inicio))}</h2>
+  ${r.versaoAtual ? "" : `<p class="nota">Esta semana ainda não foi publicada — ninguém pode confirmar ainda.</p>`}
+  <table class="lista"><tr><th>Motorista</th><th>Confirmou</th></tr>`;
+  if (!ativos.length) h += `<tr><td colspan="2" class="nota">Nenhum motorista ativo nesta semana.</td></tr>`;
+  ativos.forEach((m) => {
+    const c = r.confirmacoes.find((x) => x.nome === m.nome && (!r.versaoAtual || x.versao === r.versaoAtual));
+    h += `<tr><td>${esc(m.nome)}</td><td>${c ? `<span class="tag sim">✔ ${esc(dataHora(c.data))}</span>` : '<span class="tag nao">ainda não</span>'}</td></tr>`;
+  });
+  return h + `</table><p><button data-acao="recarregarConf">Atualizar</button></p></div>`;
+}
 $("#conteudo").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-acao]"); if (!b) return;
   const n = b.dataset.n, s = est.semana;
@@ -237,6 +269,8 @@ $("#conteudo").addEventListener("click", async (e) => {
   } else if (b.dataset.acao === "rem") {
     if (!confirm(`Remover ${n} da lista de motoristas e tirar-lhe o acesso?`)) return;
     s.motoristas = s.motoristas.filter((x) => x !== n); delete est.chaves[n]; await api.chavesSet(est.chaves); marcarSujo(); mostrar();
+  } else if (b.dataset.acao === "recarregarConf") {
+    mostrar();
   } else if (b.dataset.acao === "novoServico") {
     const codigo = b.dataset.linha;
     const linha = s.linhas.find((l) => l.codigo === codigo);

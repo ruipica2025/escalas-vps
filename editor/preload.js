@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("api", {
   getVersao: () => ipcRenderer.invoke("app:versao"),
   listarAvarias: () => ipcRenderer.invoke("avarias:listar"),
   mudarEstadoAvaria: (id, estado) => ipcRenderer.invoke("avarias:mudarEstado", { id, estado }),
+  listarConfirmacoes: (inicio) => ipcRenderer.invoke("confirmacoes:listar", inicio),
   fechar: () => ipcRenderer.invoke("fechar"),
   aoPedirFecho: (fn) => ipcRenderer.on("pedir-fecho", fn),
 });
